@@ -1,0 +1,70 @@
+# FDE Hackathon: Plan and Progress
+
+Personal tracker, kept in the `FDE-Hackathon-` notes repo, separate from the fork. It never conflicts with the bootcamp files. Never put keys, connection strings or tokens in this repo.
+
+- **Deadline:** Sunday 13 Dec 2026, 11:59 PM PKT. Submit once through https://forms.gle/u1m8F7UjDJxk3J9M6, then edit the response as you finish more steps.
+- **Folders:**
+  - `H:\FDE HACKATHON\learn-mcp` is your fork (`sarimofficial/learn-mcp`). All step work goes here, and it is what the grader reads.
+  - `H:\FDE HACKATHON\upstream-reference` is a read-only copy of panaversity/learn-mcp.
+  - `H:\FDE HACKATHON\hackathon-notes` holds this plan (`sarimofficial/FDE-Hackathon-`).
+- **Scale of the work:** the bootcamp is 125 to 164 hours in total. 11 days at about 7 hours a day is roughly 75 hours.
+- **Target:** reach the **Foundation** level (steps 1 to 4) with quality, then go for **Professional** (steps 1 to 10) if time allows. `fde-hackathon.md` says an outstanding partial submission beats a rushed complete one.
+
+## Daily roadmap
+
+The dates assume about 7 hours a day. Re-plan every evening against this table.
+
+| Date | Work | Gate before moving on |
+| --- | --- | --- |
+| Wed 2 Dec | Step 00: fork, clone, project setup, 7 checks, NOTES.md. Create the Cloudflare account. | Tag `step-00-done` pushed |
+| Thu 3 Dec | Step 01: hello world on Workers, connected to Claude and ChatGPT | Live `/mcp`, both screenshots, `step-01-done` |
+| Fri 4 Dec | Step 02: notes tools on KV | `step-02-done` |
+| Sat 5 Dec | Step 03: resources and prompts | `step-03-done` |
+| Sun 6 to Mon 7 Dec | Step 04: Better Auth, D1, organizations. **Milestone 1.** | Second-AI review, defence video, `step-04-done`, **submit the form** |
+| Tue 8 Dec | Step 05: Neon, 3NF schema. Create the Neon account. | `step-05-done` |
+| Wed 9 Dec | Step 06: Hyperdrive, forced RLS, data matrix | `step-06-done` |
+| Thu 10 to Fri 11 Dec | Step 07: multi-tenancy and the cross-tenant suite | `step-07-done` |
+| Sat 12 Dec | Step 08: pgvector search. **Milestone 2.** | Defence video, `step-08-done` |
+| Sun 13 Dec | Buffer, final checks, update the form before 11:59 PM | Form shows the last finished step and its live URL |
+
+Do steps 9 and 10 (MCP Apps widgets, then Skills; Milestone 3) only if you finish ahead of schedule.
+
+Steps 20 and 21 (billing and the commercial proposal) don't fit before this deadline. Start the required reading *Sell the work, not the software* anyway, so the business case is ready for the defence and for the selection interview.
+
+## Progress checklist
+
+- [ ] **Step 00:** fork, clone in GitHub Desktop, Claude project or Code tab with "never commit or push", 7 checks, NOTES.md, tag
+- [ ] **Step 01:** hello world
+- [ ] **Step 02:** tool design
+- [ ] **Step 03:** resources and prompts
+- [ ] **Step 04:** auth, plus defence video (milestone)
+- [ ] Form submitted (after step 04)
+- [ ] **Step 05:** relational databases
+- [ ] **Step 06:** Neon production
+- [ ] **Step 07:** multi-tenancy
+- [ ] **Step 08:** semantic search, plus defence video (milestone)
+- [ ] Stretch: **Step 09** (MCP Apps) and **Step 10** (Skills over MCP), plus defence video
+- [ ] Form updated with the final step and its live URL
+
+## Every finished step needs
+
+The grader looks for each of these:
+
+- The code in the step folder.
+- `NOTES.md`, with the live `/mcp` URL at the top and the three reflection lines at the end.
+- `claude.png` and `chatgpt.png` in the step folder.
+- A `step-NN-done` tag, pushed.
+- No secrets anywhere in git.
+
+## Rubric reminders
+
+These are from `SUBMITTING.md` §9:
+
+- **Score:** each step is out of 10 and passes at 7.
+- **Points:** Claude 2, ChatGPT 2, builds what the step asks 2, design 1, security and tenant isolation 2, NOTES 1.
+- **Automatic fails:** a cross-tenant leak, an unrotated committed secret, an unreachable server, or copied code.
+- **Milestone defence:** a pass-or-fail video of up to 5 minutes covering four things:
+  - it works;
+  - one tool end to end;
+  - one tenant-isolation decision;
+  - one change you made to what Claude proposed.
