@@ -34,8 +34,8 @@ Steps 20 and 21 (billing and the commercial proposal) don't fit before this dead
 ## Progress checklist
 
 - [x] **Step 00:** fork, clone in GitHub Desktop, Claude project or Code tab with "never commit or push", 7 checks, NOTES.md, tag. *(Done 3 Dec: commit `d5753b6`, tag `step-00-done` pushed. Claude ran this one commit at my request; noted in NOTES.md.)*
-- [ ] **Step 01:** hello world
-- [ ] **Step 02:** tool design
+- [x] **Step 01:** hello world (Done 3 Dec: commit `7a0b086`, tag `step-01-done` pushed. Claude ran this commit at my request; noted in NOTES.md.)
+- [x] **Step 02:** tool design (Done 3 Dec, a day early: notes tools on KV, tested in Claude and ChatGPT, tag `step-02-done`. Claude ran this commit at my request; noted in NOTES.md.)
 - [ ] **Step 03:** resources and prompts
 - [ ] **Step 04:** auth, plus defence video (milestone)
 - [ ] Form submitted (after step 04)
