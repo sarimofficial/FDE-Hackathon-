@@ -1,0 +1,13 @@
+{
+  "jsonrpc": "2.0",
+  "id": 99,
+  "method": "subscriptions/listen",
+  "params": {
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": { "name": "curl-demo", "version": "1.0.0" },
+      "io.modelcontextprotocol/clientCapabilities": {}
+    },
+    "notifications": { "resourcesListChanged": true }
+  }
+}
