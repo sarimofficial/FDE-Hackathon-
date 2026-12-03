@@ -142,9 +142,9 @@ Each step follows the same loop: read the step README and its `Learn first` less
 **Now (Step 00):**
 - [x] Reset the Neon `neondb_owner` password (pasted into chat on 3 Dec; I reset it the same day)
 - [x] Delete the Cloudflare Worker `fde-shelfsenseai-hackathon` (3 Dec: Workers & Pages shows "No projects found")
-- [ ] Write my 3 reflection lines in `step-00-readiness-check/NOTES.md`
-- [ ] Commit `step-00: readiness check`, tag `step-00-done`, push
-- [ ] Commit `plan: ShelfSense plan` (PLAN.md and HACKATHON-PLAN.md)
+- [x] Write my 3 reflection lines in `step-00-readiness-check/NOTES.md`
+- [x] Commit `step-00: readiness check` (`d5753b6`), tag `step-00-done`, push (verified on GitHub, 3 Dec)
+- [x] Commit `plan: ShelfSense plan and progress` (`aed4dc2`)
 
 **Next (Step 01):** a minimal remote MCP server with `createMcpHandler` on Workers, deployed as `learn-mcp-step-01`, tested in the MCP Inspector, Claude and ChatGPT.
 

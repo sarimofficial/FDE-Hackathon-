@@ -33,7 +33,7 @@ Steps 20 and 21 (billing and the commercial proposal) don't fit before this dead
 
 ## Progress checklist
 
-- [ ] **Step 00:** fork, clone in GitHub Desktop, Claude project or Code tab with "never commit or push", 7 checks, NOTES.md, tag. *(All 7 checks passed. Repo is public and NOTES.md uses the new repo name. Neon password rotated. Still needed: add my 3 reflection lines, then commit, tag and push.)*
+- [x] **Step 00:** fork, clone in GitHub Desktop, Claude project or Code tab with "never commit or push", 7 checks, NOTES.md, tag. *(Done 3 Dec: commit `d5753b6`, tag `step-00-done` pushed. Claude ran this one commit at my request; noted in NOTES.md.)*
 - [ ] **Step 01:** hello world
 - [ ] **Step 02:** tool design
 - [ ] **Step 03:** resources and prompts
