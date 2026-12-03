@@ -1,12 +1,12 @@
 # FDE Hackathon: Plan and Progress
 
-Personal tracker, kept in the `FDE-Hackathon-` notes repo, separate from the fork. It never conflicts with the bootcamp files. Never put keys, connection strings or tokens in this repo.
+Personal tracker, kept at the root of my submission repo. It is my own file, so it never conflicts with the bootcamp files. Never put keys, connection strings or tokens in this repo.
 
 - **Deadline:** Sunday 13 Dec 2026, 11:59 PM PKT. Submit once through https://forms.gle/u1m8F7UjDJxk3J9M6, then edit the response as you finish more steps.
 - **Folders:**
-  - `H:\FDE HACKATHON\learn-mcp` is your fork (`sarimofficial/learn-mcp`). All step work goes here, and it is what the grader reads.
+  - `H:\FDE HACKATHON\hackathon-notes` is my submission repo (`sarimofficial/FDE-Hackathon-`, with `upstream` = `panaversity/learn-mcp`). All step work goes here, and it is what the grader reads. It must be **public**.
+  - `H:\FDE HACKATHON\learn-mcp` is the old repo (`sarimofficial/learn-mcp`). It is no longer used.
   - `H:\FDE HACKATHON\upstream-reference` is a read-only copy of panaversity/learn-mcp.
-  - `H:\FDE HACKATHON\hackathon-notes` holds this plan (`sarimofficial/FDE-Hackathon-`).
 - **Scale of the work:** the bootcamp is 125 to 164 hours in total. 11 days at about 7 hours a day is roughly 75 hours.
 - **Target:** reach the **Foundation** level (steps 1 to 4) with quality, then go for **Professional** (steps 1 to 10) if time allows. `fde-hackathon.md` says an outstanding partial submission beats a rushed complete one.
 
@@ -33,7 +33,7 @@ Steps 20 and 21 (billing and the commercial proposal) don't fit before this dead
 
 ## Progress checklist
 
-- [ ] **Step 00:** fork, clone in GitHub Desktop, Claude project or Code tab with "never commit or push", 7 checks, NOTES.md, tag
+- [ ] **Step 00:** fork, clone in GitHub Desktop, Claude project or Code tab with "never commit or push", 7 checks, NOTES.md, tag. *(All 7 checks passed. Repo is public and NOTES.md uses the new repo name. Neon password rotated. Still needed: add my 3 reflection lines, then commit, tag and push.)*
 - [ ] **Step 01:** hello world
 - [ ] **Step 02:** tool design
 - [ ] **Step 03:** resources and prompts
@@ -45,6 +45,11 @@ Steps 20 and 21 (billing and the commercial proposal) don't fit before this dead
 - [ ] **Step 08:** semantic search, plus defence video (milestone)
 - [ ] Stretch: **Step 09** (MCP Apps) and **Step 10** (Skills over MCP), plus defence video
 - [ ] Form updated with the final step and its live URL
+- [ ] After the deadline: **Steps 11 to 20**, then **Step 21: ShelfSense AI** (see [PLAN.md](PLAN.md))
+
+## ShelfSense AI: my Step 21 capstone
+
+The product plan, the decisions behind it, the risks and the remaining tasks are in [PLAN.md](PLAN.md).
 
 ## Every finished step needs
 
