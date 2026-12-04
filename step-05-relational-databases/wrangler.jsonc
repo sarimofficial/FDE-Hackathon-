@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // One Worker per step, so earlier steps stay live while they are graded.
+  "name": "learn-mcp-step-05",
+  "main": "src/index.ts",
+  // The day this step was created, in UTC. No nodejs_compat flag: Node.js
+  // compatibility is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-04",
+  "observability": {
+    "enabled": true
+  },
+  // No KV: the notes tools of steps 02 to 04 are replaced by sales data in Neon.
+  // Better Auth's data (users, sessions, companies, members, OAuth clients and tokens).
+  // D1 holds auth data only; business data is in Neon. This database belongs to step 05 only.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-05-auth",
+      "database_id": "3402b54b-a307-4aa3-af36-84a2fe6f04e4",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The public address of this Worker: Better Auth's issuer, and /mcp is the token audience.
+  // .dev.vars overrides it with http://localhost:8787 for npm run dev.
+  // BETTER_AUTH_SECRET is a secret: set it with `wrangler secret put`, never here.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-05.mrsarimofficial.workers.dev"
+  },
+  // Secrets the Worker needs. Set with `wrangler secret put` (DATABASE_URL by
+  // `npm run db:app-role -- --wrangler`), and in .dev.vars for local runs.
+  // Listing them here also gives their types, without reading .dev.vars.
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET", "DATABASE_URL"]
+  }
+}

@@ -1,0 +1,125 @@
+// Runs once per `npm test`, in Node.js, before any test file.
+//
+// The tests need a real Postgres, not a mock: a mock cannot catch a wrong join, a
+// missing org_id or a permission the app role should not have. So each run:
+// 1. creates its own database, stockroom_test_<time>, on the Neon branch in
+//    .env.migrate (my dev branch), as the owner;
+// 2. runs every migration on it, exactly as `npm run db:migrate` does;
+// 3. adds a second company, so the tests can prove one company never sees another's rows;
+// 4. hands the tests a connection string for stockroom_app (the read-only role from
+//    .dev.vars) pointed at that database;
+// 5. drops the database when the run ends (and sweeps any left over from a crashed run).
+import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
+import pg from "pg";
+import type { TestProject } from "vitest/node";
+import { migrate } from "../scripts/migrate.mjs";
+
+declare module "vitest" {
+  export interface ProvidedContext {
+    testDatabaseUrl: string;
+  }
+}
+
+const PREFIX = "stockroom_test_";
+export const OTHER_COMPANY = "test-other-company";
+
+function fromFile(file: string, key: string): string | undefined {
+  try {
+    return parseEnv(readFileSync(file, "utf8"))[key];
+  } catch {
+    return undefined;
+  }
+}
+
+function onDatabase(url: string, database: string): string {
+  const copy = new URL(url);
+  copy.pathname = `/${database}`;
+  return copy.toString();
+}
+
+async function asOwner<T>(url: string, work: (client: pg.Client) => Promise<T>): Promise<T> {
+  const client = new pg.Client({ connectionString: url });
+  client.on("error", (error) => console.error("Postgres connection error:", error.message));
+  await client.connect();
+  try {
+    return await work(client);
+  } finally {
+    await client.end();
+  }
+}
+
+export default async function setup(project: TestProject) {
+  const ownerUrl = process.env.MIGRATION_DATABASE_URL ?? fromFile(".env.migrate", "MIGRATION_DATABASE_URL");
+  const appUrl = process.env.DATABASE_URL ?? fromFile(".dev.vars", "DATABASE_URL");
+  if (!ownerUrl || !appUrl) {
+    throw new Error(
+      "The tests need a real Postgres. Fill MIGRATION_DATABASE_URL in .env.migrate, then run " +
+        "`npm run db:migrate` and `npm run db:app-role` (which writes DATABASE_URL to .dev.vars).",
+    );
+  }
+
+  const database = `${PREFIX}${Date.now()}`;
+  await asOwner(ownerUrl, async (owner) => {
+    // Sweep databases left by a run that crashed more than an hour ago. Only names
+    // this setup creates are ever dropped.
+    const leftovers = await owner.query<{ datname: string }>("SELECT datname FROM pg_database WHERE datname LIKE $1", [`${PREFIX}%`]);
+    for (const { datname } of leftovers.rows) {
+      const created = Number(datname.slice(PREFIX.length));
+      if (/^\d+$/.test(datname.slice(PREFIX.length)) && Date.now() - created > 60 * 60 * 1000) {
+        await owner.query(`DROP DATABASE IF EXISTS "${datname}" WITH (FORCE)`);
+      }
+    }
+    // A database name cannot be a $1 parameter; it is built from a fixed prefix and a number.
+    await owner.query(`CREATE DATABASE "${database}"`);
+  });
+
+  const dropDatabase = () => asOwner(ownerUrl, (owner) => owner.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`));
+
+  try {
+    const testOwnerUrl = onDatabase(ownerUrl, database);
+    await migrate(testOwnerUrl, { log: () => undefined });
+    // A second company with one sale each in the sheet and the tables. Its names are
+    // unmistakable, so a leak into the demo company's answers is easy to spot.
+    await asOwner(testOwnerUrl, async (owner) => {
+      await owner.query("BEGIN");
+      await owner.query("INSERT INTO categories (org_id, name) VALUES ($1, 'Secret Category')", [OTHER_COMPANY]);
+      await owner.query(
+        "INSERT INTO customers (org_id, name, email, city) VALUES ($1, 'Other Co Secret Customer', 'secret@other.example', 'Gwadar')",
+        [OTHER_COMPANY],
+      );
+      await owner.query(
+        `INSERT INTO products (org_id, name, category_id, list_price)
+         SELECT $1, 'Secret Product', category_id, 999 FROM categories WHERE org_id = $1`,
+        [OTHER_COMPANY],
+      );
+      await owner.query(
+        `INSERT INTO orders (org_id, order_no, order_date, customer_id)
+         SELECT $1, 'OTHER-1', DATE '2026-11-15', customer_id FROM customers WHERE org_id = $1`,
+        [OTHER_COMPANY],
+      );
+      await owner.query(
+        `INSERT INTO order_items (org_id, order_id, product_id, quantity, unit_price)
+         SELECT $1, o.order_id, p.product_id, 3, 999
+         FROM orders o JOIN products p ON p.org_id = o.org_id WHERE o.org_id = $1`,
+        [OTHER_COMPANY],
+      );
+      await owner.query(
+        `INSERT INTO staging.flat_sales (org_id, row_no, order_no, order_date, customer_name, customer_email,
+           customer_city, product_name, category, quantity, unit_price)
+         VALUES ($1, 1, 'OTHER-1', DATE '2026-11-15', 'Other Co Secret Customer', 'secret@other.example',
+           'Gwadar', 'Secret Product', 'Secret Category', '3', '999')`,
+        [OTHER_COMPANY],
+      );
+      await owner.query("COMMIT");
+    });
+  } catch (error) {
+    await dropDatabase();
+    throw error;
+  }
+
+  project.provide("testDatabaseUrl", onDatabase(appUrl, database));
+  return async () => {
+    await dropDatabase();
+  };
+}

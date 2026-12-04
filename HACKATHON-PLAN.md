@@ -38,8 +38,8 @@ Steps 20 and 21 (billing and the commercial proposal) don't fit before this dead
 - [x] **Step 02:** tool design (Done 3 Dec, a day early: notes tools on KV, tested in Claude and ChatGPT, tag `step-02-done`. Claude ran this commit at my request; noted in NOTES.md.)
 - [x] **Step 03:** resources and prompts (Done 3 Dec, two days early: notes as `note://` resources, `summarize_notes` prompt, tags; tested in Claude and ChatGPT, tag `step-03-done`.)
 - [x] **Step 04:** auth, plus defence video (milestone) (Done 4 Dec: Better Auth on D1 with companies and roles, per-user notes, CIMD sign-in tested in Claude and ChatGPT, defence video https://youtu.be/Nsrvr2-pqhk, tag `step-04-done`.)
-- [ ] Form submitted (after step 04)
-- [ ] **Step 05:** relational databases
+- [x] Form submitted (after step 04) (Done 4 Dec, with Step 04 as the last step; to be edited as later steps finish.)
+- [x] **Step 05:** relational databases (Done 4 Dec: Neon sales schema normalized 1NF to 3NF, read-only tools as the SELECT-only `stockroom_app` role, tested in Claude and ChatGPT, live at https://learn-mcp-step-05.mrsarimofficial.workers.dev/mcp, tag `step-05-done`.)
 - [ ] **Step 06:** Neon production
 - [ ] **Step 07:** multi-tenancy
 - [ ] **Step 08:** semantic search, plus defence video (milestone)
