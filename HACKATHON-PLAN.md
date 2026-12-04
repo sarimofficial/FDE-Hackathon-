@@ -37,7 +37,7 @@ Steps 20 and 21 (billing and the commercial proposal) don't fit before this dead
 - [x] **Step 01:** hello world (Done 3 Dec: commit `7a0b086`, tag `step-01-done` pushed. Claude ran this commit at my request; noted in NOTES.md.)
 - [x] **Step 02:** tool design (Done 3 Dec, a day early: notes tools on KV, tested in Claude and ChatGPT, tag `step-02-done`. Claude ran this commit at my request; noted in NOTES.md.)
 - [x] **Step 03:** resources and prompts (Done 3 Dec, two days early: notes as `note://` resources, `summarize_notes` prompt, tags; tested in Claude and ChatGPT, tag `step-03-done`.)
-- [ ] **Step 04:** auth, plus defence video (milestone)
+- [x] **Step 04:** auth, plus defence video (milestone) (Done 4 Dec: Better Auth on D1 with companies and roles, per-user notes, CIMD sign-in tested in Claude and ChatGPT, defence video https://youtu.be/Nsrvr2-pqhk, tag `step-04-done`.)
 - [ ] Form submitted (after step 04)
 - [ ] **Step 05:** relational databases
 - [ ] **Step 06:** Neon production

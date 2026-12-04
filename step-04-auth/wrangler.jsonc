@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // One Worker per step, so earlier steps stay live while they are graded.
+  "name": "learn-mcp-step-04",
+  "main": "src/index.ts",
+  // The day this step was created, in UTC. No nodejs_compat flag: Node.js
+  // compatibility is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-03",
+  "observability": {
+    "enabled": true
+  },
+  // The notes live in Workers KV, which every copy of the Worker can read.
+  // This namespace belongs to step 04 only (learn-mcp-step-04-notes).
+  // A namespace ID is not a secret: only Workers in my account can use it.
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "313791b8146e4847b53983b7d217c210"
+    }
+  ],
+  // Better Auth's data (users, sessions, companies, members, OAuth clients and tokens).
+  // D1 holds auth data only; the notes stay in KV.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-04-auth",
+      "database_id": "99f26de0-6022-4f7d-afa1-a7d108ef40d8",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The public address of this Worker: Better Auth's issuer, and /mcp is the token audience.
+  // .dev.vars overrides it with http://localhost:8787 for npm run dev.
+  // BETTER_AUTH_SECRET is a secret: set it with `wrangler secret put`, never here.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-04.mrsarimofficial.workers.dev"
+  }
+}
