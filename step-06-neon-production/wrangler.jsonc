@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // One Worker per step, so earlier steps stay live while they are graded.
+  "name": "learn-mcp-step-06",
+  "main": "src/index.ts",
+  // The newest date the pinned Workers runtime accepts (step created 2026-12-07 UTC,
+  // but workerd 1.20261129.1 stops at 2026-12-06). No nodejs_compat flag: Node.js
+  // compatibility is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-06",
+  "observability": {
+    "enabled": true
+  },
+  // No KV: the notes tools of steps 02 to 04 are replaced by sales data in Neon.
+  // Better Auth's data (users, sessions, companies, members, OAuth clients and tokens).
+  // D1 holds auth data only; business data is in Neon. This database belongs to step 06 only.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-06-auth",
+      "database_id": "6efa6d9e-0dd1-468f-8b10-6fa37fb46e9d",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The public address of this Worker: Better Auth's issuer, and /mcp is the token audience.
+  // .dev.vars overrides it with http://localhost:8787 for npm run dev.
+  // BETTER_AUTH_SECRET is a secret: set it with `wrangler secret put`, never here.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-06.mrsarimofficial.workers.dev"
+  },
+  // The sales database (Neon's production branch step-06), reached only through
+  // Hyperdrive: it pools connections near Neon, and it holds the password, so the
+  // Worker has no connection string of its own. Query caching is off (see
+  // scripts/hyperdrive.mjs, which creates the config and prints this ID).
+  // Locally, `npm run dev` points this binding at the development branch through
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE in .env.dev (git-ignored).
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "e83bc06a9d144b108e6fe7f7ceaf9503"
+    }
+  ],
+  // Secrets the Worker needs. Set with `wrangler secret put`, and in .dev.vars for
+  // local runs. Listing them here also gives their types, without reading .dev.vars.
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET"]
+  }
+}
