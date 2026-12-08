@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `npm run dev` and `npm test`. .dev.vars is git-ignored.
+BETTER_AUTH_URL=http://localhost:8787
+# Generate your own: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=replace-with-a-random-32-byte-value

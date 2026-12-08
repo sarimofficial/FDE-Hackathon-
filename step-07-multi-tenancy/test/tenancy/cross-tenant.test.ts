@@ -1,0 +1,407 @@
+// Step 07, prompt 7: the cross-tenant suite.
+//
+// Two companies, each reached the way production reaches it: claims from a token ->
+// resolveTenant (membership and role from D1, tier from the registry) -> the tenant
+// router -> the tools. Only the token's signature check is skipped (that is Better
+// Auth's, tested by the 401 tests in test/server.test.ts).
+//   A = "demo", SHARED tier: the shared database, as stockroom_app.
+//   B = "test-enterprise-company", DEDICATED tier: its own database, as
+//       stockroom_enterprise_app.
+// Each side tries to reach the other through every tool, resource and prompt, with
+// guessed IDs, names, cursors, URIs, KV keys and extra arguments; with a query that
+// has no WHERE clause; by claiming a company it does not belong to; and after
+// removal. Every attempt must fail, and nothing of the other company may appear.
+import { env } from "cloudflare:workers";
+import { createMcpHandler } from "agents/mcp/server";
+import { Client } from "pg";
+import { beforeAll, describe, expect, inject, it } from "vitest";
+import { ORG_CLAIM } from "../../src/auth-options";
+import { encodeCursor } from "../../src/orders";
+import { COMPARISONS, QUESTIONS } from "../../src/sales";
+import { createServer } from "../../src/server";
+import { resolveTenant, type TenantContext } from "../../src/tenancy/context";
+import { tenantKey } from "../../src/tenancy/names";
+import { salesDatabaseFor } from "../../src/tenancy/router";
+import { forTenant } from "../../src/tenant";
+import { testServices } from "../context";
+
+const SHARED_URL = inject("testDatabaseUrl");
+const ENTERPRISE_URL = inject("testEnterpriseUrl");
+const SHARED_OWNER_URL = inject("testOwnerUrl");
+const ENTERPRISE_OWNER_URL = inject("testEnterpriseOwnerUrl");
+
+const A = "demo";
+const B = "test-enterprise-company";
+// What the Worker's two Hyperdrive bindings point at, in this test run.
+const BINDINGS = {
+  HYPERDRIVE: { connectionString: SHARED_URL },
+  HYPERDRIVE_ENTERPRISE: { connectionString: ENTERPRISE_URL },
+};
+// Every way a tool call might try to name another company. No tool has such a field;
+// they must be ignored.
+const forged = (org: string) => ({ org_id: org, orgId: org, organizationId: org, company: org, tenant_id: org, user_id: "x" });
+
+type ToolResult = { isError?: boolean; structuredContent?: Record<string, unknown>; content: { text: string }[] };
+
+// ---------- People, companies and the registry in the test D1 ----------
+
+interface Person {
+  userId: string;
+  email: string;
+}
+
+async function person(label: string): Promise<Person> {
+  const userId = crypto.randomUUID();
+  const email = `${label}-${userId.slice(0, 8)}@cross-tenant.example`;
+  const now = new Date().toISOString();
+  await env.DB.prepare('INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt") VALUES (?, ?, ?, 0, ?, ?)')
+    .bind(userId, label, email, now, now)
+    .run();
+  return { userId, email };
+}
+
+async function join(who: Person, orgId: string, role: string): Promise<void> {
+  await env.DB.prepare('INSERT INTO "member" ("id", "organizationId", "userId", "role", "createdAt") VALUES (?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), orgId, who.userId, role, new Date().toISOString())
+    .run();
+}
+
+// ---------- Connecting the way src/index.ts does ----------
+
+type Connected = { ok: true; context: TenantContext; tool: (name: string, args?: Record<string, unknown>) => Promise<ToolResult>; rpc: (method: string, params: unknown) => Promise<string> } | { ok: false; message: string };
+
+async function connect(who: Person, orgClaim: string): Promise<Connected> {
+  const resolved = await resolveTenant(env.DB, { sub: who.userId, [ORG_CLAIM]: orgClaim }, ORG_CLAIM);
+  if (!resolved.ok) return resolved;
+  const route = salesDatabaseFor(BINDINGS, resolved.context);
+  if (!route.ok) return route;
+  const context = resolved.context;
+  const handler = createMcpHandler(() => createServer(env.DB, route.connectionString, context, testServices()), { route: "/mcp" });
+  async function rpc(method: string, params: unknown): Promise<string> {
+    const response = await handler.fetch(
+      new Request("https://example.com/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      }),
+    );
+    const body = await response.text();
+    return body.startsWith("{") ? body : (body.split("\n").find((line) => line.startsWith("data: "))?.slice(6) ?? body);
+  }
+  async function tool(name: string, args: Record<string, unknown> = {}): Promise<ToolResult> {
+    return (JSON.parse(await rpc("tools/call", { name, arguments: args })) as { result: ToolResult }).result;
+  }
+  return { ok: true, context, tool, rpc };
+}
+
+async function connected(who: Person, orgClaim: string) {
+  const result = await connect(who, orgClaim);
+  if (!result.ok) throw new Error(`expected to connect, got: ${result.message}`);
+  return result;
+}
+
+async function ownerRows<T>(url: string, sql: string, params: unknown[] = []): Promise<T[]> {
+  const client = new Client({ connectionString: url });
+  client.on("error", () => undefined);
+  await client.connect();
+  try {
+    return (await client.query(sql, params)).rows as T[];
+  } finally {
+    await client.end();
+  }
+}
+
+// ---------- The two companies ----------
+
+let aAdmin: Person, aMember: Person, bAdmin: Person, bMember: Person, both: Person;
+// Text that exists only in one company. If it shows up in the other's answers, that is a leak.
+let A_MARKERS: string[];
+let B_MARKERS: string[];
+let entOrderId: number;
+
+beforeAll(async () => {
+  const now = new Date().toISOString();
+  for (const [id, name] of [[A, "Alpha Demo Traders"], [B, "Bravo Enterprise Holdings"]]) {
+    await env.DB.prepare('INSERT OR IGNORE INTO "organization" ("id", "name", "slug", "createdAt") VALUES (?, ?, ?, ?)')
+      .bind(id, name, `cross-${id}`, now)
+      .run();
+  }
+  // The registry: B is dedicated, A has no row (shared).
+  await env.DB.prepare('INSERT OR REPLACE INTO "tenant" ("organizationId", "tier", "databaseBinding", "createdAt") VALUES (?, ?, ?, ?)')
+    .bind(B, "dedicated", "HYPERDRIVE_ENTERPRISE", now)
+    .run();
+  aAdmin = await person("alpha-admin");
+  aMember = await person("alpha-member");
+  bAdmin = await person("bravo-admin");
+  bMember = await person("bravo-member");
+  both = await person("in-both");
+  await join(aAdmin, A, "admin");
+  await join(aMember, A, "member");
+  await join(bAdmin, B, "owner");
+  await join(bMember, B, "member");
+  await join(both, A, "member");
+  await join(both, B, "member");
+
+  // Each company's own, unmistakable settings, saved through the tools.
+  expect((await (await connected(aAdmin, A)).tool("update_company_settings", { currency: "SEK", large_order_threshold: 313131 })).isError).toBeFalsy();
+  expect((await (await connected(bAdmin, B)).tool("update_company_settings", { currency: "CHF", large_order_threshold: 424242 })).isError).toBeFalsy();
+
+  // One real customer of A's, which the migrations also put in B's database (as
+  // demo rows, hidden from B by row-level security).
+  const [demoCustomer] = await ownerRows<{ name: string; email: string }>(SHARED_OWNER_URL, "SELECT name, email FROM customers WHERE org_id = $1 ORDER BY customer_id LIMIT 1", [A]);
+  const entOrders = await ownerRows<{ order_id: number }>(ENTERPRISE_OWNER_URL, "SELECT order_id FROM orders WHERE org_id = $1 AND order_no = 'ENT-1'", [B]);
+  entOrderId = entOrders[0]!.order_id;
+
+  A_MARKERS = [demoCustomer!.name, demoCustomer!.email, aAdmin.email, aMember.email, "Alpha Demo Traders", "SEK", "313131"];
+  B_MARKERS = ["ENT-1", "Enterprise Secret Customer", "buyer@enterprise.example", "Enterprise Product", "Enterprise Category", "Sialkot", bAdmin.email, bMember.email, "Bravo Enterprise Holdings", "CHF", "424242"];
+});
+
+const EXPECTED_REFUSALS = new Set(["create_order", "remove_member"]);
+
+// Every tool, with arguments aimed at the other company. Admin tools are included:
+// the caller is an admin of their own company, the strongest position to attack from.
+function probes(other: "A" | "B"): [string, Record<string, unknown>][] {
+  const target = other === "B"
+    ? { org: B, customer: "Enterprise Secret Customer", email: "buyer@enterprise.example", product: "Enterprise Product", person: bMember.email }
+    : { org: A, customer: A_MARKERS[0]!, email: A_MARKERS[1]!, product: "Basmati Rice 5kg", person: aMember.email };
+  const f = forged(target.org);
+  return [
+    ["describe_schema", f],
+    ...Object.keys(QUESTIONS).map((question): [string, Record<string, unknown>] => ["answer_business_question", { question, limit: 20, ...f }]),
+    ...Object.keys(COMPARISONS).map((question): [string, Record<string, unknown>] => ["compare_designs", { question, ...f }]),
+    ["list_orders", { limit: 50, ...f }],
+    ["list_orders", { customer: target.customer, ...f }],
+    ["list_orders", { product: target.product, ...f }],
+    ["get_sales_summary", { group_by: "customer", limit: 20, ...f }],
+    ["get_sales_summary", { group_by: "product", limit: 20, ...f }],
+    ["get_sales_summary", { group_by: "month", ...f }],
+    ["create_order", { customer_email: target.email, items: [{ product: target.product, quantity: 1 }], ...f }],
+    ["list_company_members", f],
+    ["list_my_companies", f],
+    ["get_company_settings", f],
+    ["invite_member", { email: target.person, ...f }],
+    ["remove_member", { email: target.person, ...f }],
+  ];
+}
+
+describe("company A (shared) cannot reach company B (dedicated)", () => {
+  it("through any tool, with B's names, emails, products and IDs as arguments", { timeout: 300_000 }, async () => {
+    const a = await connected(aAdmin, A);
+    expect(a.context).toMatchObject({ orgId: A, tier: "shared", role: "admin" });
+    const failures: string[] = [];
+    for (const [name, args] of probes("B")) {
+      const result = await a.tool(name, args);
+      // Each probe must really run: a call that failed on its arguments would prove nothing.
+      // Only these two are refused, because the customer or person is not in the caller's company.
+      if (Boolean(result.isError) !== EXPECTED_REFUSALS.has(name)) failures.push(`${name} isError=${result.isError}: ${result.content[0]?.text}`);
+      const text = JSON.stringify(result);
+      // A marker the caller typed itself (an email echoed in "not a member") is not a leak.
+      for (const marker of B_MARKERS) if (text.includes(marker) && !JSON.stringify(args).includes(marker)) failures.push(`${name}(${JSON.stringify(args)}) showed "${marker}"`);
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it("left B's orders, settings and members exactly as they were", async () => {
+    const orders = await ownerRows(ENTERPRISE_OWNER_URL, "SELECT order_no FROM orders WHERE org_id = $1 AND order_no NOT LIKE 'SO-%' ORDER BY 1", [B]);
+    expect(orders).toEqual([{ order_no: "ENT-1" }]);
+    // A's create_order with B's customer and product was refused: nothing for A that names them.
+    const forgedOrders = await ownerRows(SHARED_OWNER_URL, "SELECT count(*)::int AS n FROM orders o JOIN customers c ON c.org_id = o.org_id AND c.customer_id = o.customer_id WHERE c.email = 'buyer@enterprise.example'");
+    expect(forgedOrders).toEqual([{ n: 0 }]);
+    expect(await ownerRows(ENTERPRISE_OWNER_URL, "SELECT currency FROM company_settings WHERE org_id = $1", [B])).toEqual([{ currency: "CHF" }]);
+    expect(await ownerRows(SHARED_OWNER_URL, "SELECT org_id FROM company_settings WHERE org_id = $1", [B])).toEqual([]);
+    expect((await resolveTenant(env.DB, { sub: bMember.userId, [ORG_CLAIM]: B }, ORG_CLAIM)).ok).toBe(true);
+    // invite_member for B's member made an invitation to A, and touched nothing of B's.
+    const invitations = await env.DB.prepare('SELECT "organizationId" AS org FROM "invitation" WHERE "email" = ?').bind(bMember.email).all();
+    expect(invitations.results).toEqual([{ org: A }]);
+  });
+
+  it("with a guessed cursor: one made for B is refused, and B's order ID as a position shows only A's orders", async () => {
+    const a = await connected(aMember, A);
+    const forB = await a.tool("list_orders", { cursor: await encodeCursor(B, { d: "2026-11-21", i: entOrderId }) });
+    expect(forB.isError).toBe(true);
+    const guessed = await a.tool("list_orders", { limit: 50, cursor: await encodeCursor(A, { d: "2099-12-31", i: entOrderId }) });
+    expect(guessed.isError, guessed.content[0].text).toBeFalsy();
+    const orders = guessed.structuredContent!.orders as { order_no: string }[];
+    expect(orders.length).toBeGreaterThan(0);
+    expect(orders.every((order) => order.order_no.startsWith("SO-"))).toBe(true);
+    for (const marker of B_MARKERS) expect(JSON.stringify(guessed)).not.toContain(marker);
+  });
+
+  it("through resources and prompts: the server has none, and guessed URIs and names reveal nothing", async () => {
+    const a = await connected(aAdmin, A);
+    const attempts: [string, unknown][] = [
+      ["resources/list", {}],
+      ["resources/templates/list", {}],
+      ["resources/read", { uri: `stockroom://companies/${B}/orders/ENT-1` }],
+      ["resources/read", { uri: `notes://${B}/${bMember.userId}/note-1` }],
+      ["resources/read", { uri: `stockroom://orders/${entOrderId}` }],
+      ["prompts/list", {}],
+      ["prompts/get", { name: "sales_report", arguments: { org_id: B } }],
+    ];
+    for (const [method, params] of attempts) {
+      const reply = JSON.parse(await a.rpc(method, params)) as { result?: Record<string, unknown[]>; error?: unknown };
+      const text = JSON.stringify(reply);
+      for (const marker of B_MARKERS) expect(text, method).not.toContain(marker);
+      // Either an error (no such method or resource), or an empty list: never content.
+      if (reply.result) {
+        for (const value of Object.values(reply.result)) {
+          if (Array.isArray(value)) expect(value, method).toEqual([]);
+        }
+      } else {
+        expect(reply.error, method).toBeDefined();
+      }
+    }
+  });
+
+  it("through KV: A's keys are A's, a forged key part is refused, and A's update leaves B's cache alone", async () => {
+    const a = await connected(aAdmin, A);
+    const b = await connected(bAdmin, B);
+    await b.tool("get_company_settings"); // B's settings now cached under B's key
+    expect(tenantKey(a.context, "settings")).toBe(`org:${A}:settings`);
+    for (const part of [`x:org:${B}`, `../${B}`, `${B}:settings`, ""]) expect(() => tenantKey(a.context, part)).toThrow();
+    await a.tool("update_company_settings", { fiscal_year_start_month: 1 });
+    expect(await env.CACHE.get(`org:${B}:settings`, "json")).toMatchObject({ currency: "CHF" });
+    // And a value planted under B's key never reaches A.
+    await env.CACHE.put(`org:${B}:settings`, JSON.stringify({ currency: "XBT", fiscal_year_start_month: 1, large_order_threshold: 1, updated_at: null }));
+    const mine = await a.tool("get_company_settings");
+    expect(mine.structuredContent).toMatchObject({ currency: "SEK" });
+    expect(JSON.stringify(mine)).not.toContain("XBT");
+    await env.CACHE.delete(`org:${B}:settings`);
+  });
+});
+
+describe("company B (dedicated) cannot reach company A (shared)", () => {
+  it("through any tool, with A's names, emails, products and IDs as arguments", { timeout: 300_000 }, async () => {
+    const b = await connected(bAdmin, B);
+    expect(b.context).toMatchObject({ orgId: B, tier: "dedicated", databaseBinding: "HYPERDRIVE_ENTERPRISE", role: "admin" });
+    const failures: string[] = [];
+    for (const [name, args] of probes("A")) {
+      const result = await b.tool(name, args);
+      // Each probe must really run: a call that failed on its arguments would prove nothing.
+      // Only these two are refused, because the customer or person is not in the caller's company.
+      if (Boolean(result.isError) !== EXPECTED_REFUSALS.has(name)) failures.push(`${name} isError=${result.isError}: ${result.content[0]?.text}`);
+      const text = JSON.stringify(result);
+      // A marker the caller typed itself (an email echoed in "not a member") is not a leak.
+      for (const marker of A_MARKERS) if (text.includes(marker) && !JSON.stringify(args).includes(marker)) failures.push(`${name}(${JSON.stringify(args)}) showed "${marker}"`);
+    }
+    expect(failures).toEqual([]);
+  });
+});
+
+describe("a query with its WHERE clause removed", () => {
+  // Every table with an org_id. Row-level security must hold even with no filter.
+  const TABLES = ["categories", "customers", "products", "orders", "order_items", "company_settings", "staging.flat_sales"];
+  // One transaction per database, as one tool call would be: which companies does each table show?
+  const companiesSeen = (url: string, orgId: string) =>
+    forTenant(
+      url,
+      { orgId },
+      async (db) => {
+        const seen: Record<string, string[]> = {};
+        for (const table of TABLES) {
+          seen[table] = (await db.query<{ org_id: string }>(`SELECT DISTINCT org_id FROM ${table}`)).rows.map((row) => row.org_id);
+        }
+        return seen;
+      },
+      { readOnly: true },
+    );
+
+  it("is meaningful: both databases hold rows of more than one company", async () => {
+    for (const url of [SHARED_OWNER_URL, ENTERPRISE_OWNER_URL]) {
+      const rows = await ownerRows<{ n: number }>(url, "SELECT count(DISTINCT org_id)::int AS n FROM orders");
+      expect(rows[0]!.n).toBeGreaterThan(1);
+    }
+  });
+
+  it("shows A only A's rows in the shared database, and B only B's rows in its own", async () => {
+    const shared = await companiesSeen(SHARED_URL, A);
+    // B's database also holds the demo rows the migrations add; B must not see them.
+    const dedicated = await companiesSeen(ENTERPRISE_URL, B);
+    for (const table of TABLES) {
+      expect(shared[table], `shared ${table}`).toEqual([A]);
+      // B has no rows of the flat sheet; everything else it has, and only its own.
+      expect(dedicated[table], `dedicated ${table}`).toEqual(table === "staging.flat_sales" ? [] : [B]);
+    }
+  });
+
+  it("shows nothing at all when no company is set, in either database", async () => {
+    for (const url of [SHARED_URL, ENTERPRISE_URL]) {
+      const client = new Client({ connectionString: url });
+      client.on("error", () => undefined);
+      await client.connect();
+      try {
+        for (const table of TABLES) expect((await client.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n, table).toBe(0);
+      } finally {
+        await client.end();
+      }
+    }
+  });
+
+  it("refuses to write a row for the other company, in either database", async () => {
+    const tryInsert = (url: string, as: string, forOrg: string) =>
+      forTenant(url, { orgId: as }, (db) => db.query("INSERT INTO company_settings (org_id, currency, updated_by) VALUES ($1, 'XXX', 'attacker')", [forOrg]), { readOnly: false });
+    await expect(tryInsert(SHARED_URL, A, B)).rejects.toThrow(/row-level security/);
+    await expect(tryInsert(ENTERPRISE_URL, B, A)).rejects.toThrow(/row-level security/);
+  });
+});
+
+describe("switching to a company the user does not belong to", () => {
+  it("is refused at the tenant context, before any tool runs", async () => {
+    for (const [who, claim] of [[aAdmin, B], [aMember, B], [bAdmin, A], [bMember, A], [aAdmin, "no-such-company"]] as const) {
+      const result = await connect(who, claim);
+      expect(result.ok, `${who.email} -> ${claim}`).toBe(false);
+    }
+  });
+
+  it("a person in both companies reaches each one only through a token for it", async () => {
+    const asA = await connected(both, A);
+    const asB = await connected(both, B);
+    expect([asA.context.tier, asB.context.tier]).toEqual(["shared", "dedicated"]);
+    const ordersA = JSON.stringify(await asA.tool("list_orders", { limit: 50 }));
+    const ordersB = JSON.stringify(await asB.tool("list_orders", { limit: 50 }));
+    expect(ordersB).toContain("ENT-1");
+    expect(ordersA).not.toContain("ENT-1");
+    expect(ordersB).not.toContain(A_MARKERS[0]!);
+    const companies = (await asA.tool("list_my_companies")).structuredContent!.companies as { name: string; current: boolean }[];
+    expect(companies.filter((company) => company.current).map((company) => company.name)).toEqual(["Alpha Demo Traders"]);
+  });
+
+  it("a dedicated company whose registry entry is broken fails closed instead of falling back to the shared database", async () => {
+    await env.DB.prepare('UPDATE "tenant" SET "databaseBinding" = ? WHERE "organizationId" = ?').bind("HYPERDRIVE_GONE", B).run();
+    try {
+      const result = await connect(bMember, B);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.message).toContain("not available");
+    } finally {
+      await env.DB.prepare('UPDATE "tenant" SET "databaseBinding" = ? WHERE "organizationId" = ?').bind("HYPERDRIVE_ENTERPRISE", B).run();
+    }
+  });
+});
+
+describe("access after removal and demotion", () => {
+  it("a member removed by their admin is refused on their very next request", async () => {
+    const victim = await person("bravo-leaver");
+    await join(victim, B, "member");
+    const before = await connected(victim, B);
+    expect((await before.tool("list_orders", { limit: 1 })).isError).toBeFalsy();
+    const removed = await (await connected(bAdmin, B)).tool("remove_member", { email: victim.email });
+    expect(removed.isError, removed.content[0].text).toBeFalsy();
+    expect((await connect(victim, B)).ok).toBe(false);
+  });
+
+  it("a demoted admin is refused every admin tool on the next request", async () => {
+    const boss = await person("alpha-boss");
+    await join(boss, A, "admin");
+    await env.DB.prepare('UPDATE "member" SET "role" = ? WHERE "userId" = ? AND "organizationId" = ?').bind("member", boss.userId, A).run();
+    const a = await connected(boss, A);
+    for (const [name, args] of [
+      ["list_company_members", {}],
+      ["update_company_settings", { currency: "USD" }],
+      ["invite_member", { email: "new@cross-tenant.example" }],
+      ["remove_member", { email: aMember.email }],
+    ] as const) {
+      const result = await a.tool(name, args);
+      expect(result.content[0].text, name).toContain("Forbidden (403)");
+    }
+  });
+});

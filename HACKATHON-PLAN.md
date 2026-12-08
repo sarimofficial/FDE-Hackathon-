@@ -41,7 +41,7 @@ Steps 20 and 21 (billing and the commercial proposal) don't fit before this dead
 - [x] Form submitted (after step 04) (Done 4 Dec, with Step 04 as the last step; to be edited as later steps finish.)
 - [x] **Step 05:** relational databases (Done 4 Dec: Neon sales schema normalized 1NF to 3NF, read-only tools as the SELECT-only `stockroom_app` role, tested in Claude and ChatGPT, live at https://learn-mcp-step-05.mrsarimofficial.workers.dev/mcp, tag `step-05-done`.)
 - [x] **Step 06:** Neon production (Done 7 Dec: Hyperdrive with caching off, forced row-level security on 10 tables as `stockroom_app` with no BYPASSRLS, `list_orders` with a cursor, `get_sales_summary` and `create_order`, data matrix and query check catch all three planted bugs, 51/51 tests, tested in Claude and ChatGPT, live at https://learn-mcp-step-06.mrsarimofficial.workers.dev/mcp, tag `step-06-done`.)
-- [ ] **Step 07:** multi-tenancy
+- [x] **Step 07:** multi-tenancy (Done 8 Dec: one tenant context per request, a tenant router to a dedicated `stockroom_enterprise` database through its own Hyperdrive and role, per-company settings cached in KV, invite and remove member tools, cross-tenant suite catches a planted leak, 113/113 tests, one account in a shared and a dedicated company tested in Claude and ChatGPT, live at https://learn-mcp-step-07.mrsarimofficial.workers.dev/mcp, tag `step-07-done`.)
 - [ ] **Step 08:** semantic search, plus defence video (milestone)
 - [ ] Stretch: **Step 09** (MCP Apps) and **Step 10** (Skills over MCP), plus defence video
 - [ ] Form updated with the final step and its live URL
