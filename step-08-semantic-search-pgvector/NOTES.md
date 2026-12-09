@@ -121,7 +121,7 @@ The same question gives each company its own rule, and both clients abstain inst
 
 **Commit:** for this commit I asked Claude to run the commit and tag commands with my git identity. I review the commit before it is pushed.
 
-**Defence video:** _link to be added._
+**Defence video:** https://youtu.be/S_mmXpm2O7w
 
 ## Reflection
 
