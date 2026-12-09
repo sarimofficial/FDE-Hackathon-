@@ -1,0 +1,83 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // One Worker per step, so earlier steps stay live while they are graded.
+  // Step 09 copied from step 08 on 9 Dec. The KV namespace and the two Hyperdrive
+  // configs below were created for step 09 alone on 9 Dec (never step 08's).
+  "name": "learn-mcp-step-09",
+  "main": "src/index.ts",
+  // The newest date the pinned Workers runtime accepts (step created 2026-12-09 UTC,
+  // but workerd 1.20261129.1 stops at 2026-12-06). No nodejs_compat flag: Node.js
+  // compatibility is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-06",
+  "observability": {
+    "enabled": true
+  },
+  // The widgets (step 09): npm run build:widgets turns each one into a single HTML
+  // file in dist/widgets/, and src/widgets.ts imports those files as text. So the
+  // HTML ships inside the Worker at deploy time; nothing is read from disk at run time.
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.html"],
+      "fallthrough": true
+    }
+  ],
+  // A cache of per-company settings (src/settings.ts). Every key starts with the
+  // company (org:<orgId>:settings), built by src/tenancy/names.ts. Neon stays the
+  // source of truth; an update deletes the key. The namespace is created at deploy
+  // time (`wrangler kv namespace create learn-mcp-step-09-cache`), which printed this ID.
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "465b8ec346bd4687b8ebe45552cac012"
+    }
+  ],
+  // Workers AI, for embeddings (src/embeddings.ts): @cf/baai/bge-m3 turns a question
+  // or a new policy rule into 1,024 numbers. There is no local simulator, so
+  // `npm run dev` calls your Cloudflare account (free allowance: 10,000 neurons a day);
+  // the tests never call it (vitest.config.ts turns remote bindings off and uses the
+  // test embedder).
+  "ai": {
+    "binding": "AI"
+  },
+  // Better Auth's data (users, sessions, companies, members, OAuth clients and tokens).
+  // D1 holds auth data only; business data is in Neon. This database belongs to step 09 only.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-09-auth",
+      "database_id": "b8ce60c3-0eb4-4833-9721-5e7223c445d7",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The public address of this Worker: Better Auth's issuer, and /mcp is the token audience.
+  // .dev.vars overrides it with http://localhost:8787 for npm run dev.
+  // BETTER_AUTH_SECRET is a secret: set it with `wrangler secret put`, never here.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-09.mrsarimofficial.workers.dev"
+  },
+  // The sales database (Neon's production branch step-09), reached only through
+  // Hyperdrive: it pools connections near Neon, and it holds the password, so the
+  // Worker has no connection string of its own. Query caching is off (see
+  // scripts/hyperdrive.mjs, which creates the config and prints this ID).
+  // Locally, `npm run dev` points this binding at the development branch through
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE in .env.dev (git-ignored).
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "a4f42382de6e48dba939409de8d4dd75"
+    },
+    // The enterprise tier: one company's own database (stockroom_enterprise on the
+    // same branch), as its own role stockroom_enterprise_app. The tenant registry in
+    // D1 names this binding for that company; src/tenancy/router.ts picks it.
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "c6ec057380df48aca0b606f4a1c8ee00"
+    }
+  ],
+  // Secrets the Worker needs. Set with `wrangler secret put`, and in .dev.vars for
+  // local runs. Listing them here also gives their types, without reading .dev.vars.
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET"]
+  }
+}
