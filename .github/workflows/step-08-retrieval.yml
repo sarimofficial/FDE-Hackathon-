@@ -1,0 +1,45 @@
+# Step 08: the retrieval question set (book lesson 19.16).
+#
+# Runs evals/retrieval.json with the offline test embedder, so it needs no Cloudflare
+# account, no Neon database and no secrets. The build fails if "found in the top
+# three" or "abstained when it should" drops below the pass mark. The real model
+# (bge-m3) is measured on a developer's machine with
+# `npm run eval:retrieval -- --embedder real`, and the numbers go in NOTES.md.
+name: Step 08 retrieval
+
+on:
+  push:
+    paths:
+      - "step-08-semantic-search-pgvector/**"
+      - ".github/workflows/step-08-retrieval.yml"
+  pull_request:
+    paths:
+      - "step-08-semantic-search-pgvector/**"
+      - ".github/workflows/step-08-retrieval.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-08-semantic-search-pgvector
+    steps:
+      - uses: actions/checkout@v7
+      # Node 24 runs the TypeScript modules the eval imports (src/retrieval/*.ts)
+      # directly, and the eval uses no npm packages, so there is nothing to install.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Question set (test embedder)
+        run: npm run eval:retrieval -- --embedder test
+      # Proves the gate can fail: a whole-document split must score below the pass
+      # mark. If this ever passes, the eval has stopped measuring anything.
+      - name: A worse split must fail the question set
+        run: |
+          if npm run eval:retrieval -- --embedder test --split document; then
+            echo "The eval passed a deliberately broken split, so it is not measuring retrieval."
+            exit 1
+          fi

@@ -1,0 +1,99 @@
+import { env } from "cloudflare:workers";
+import { requireMcpAuth } from "@better-auth/mcp";
+import type { AuthInfo } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
+import { type Auth, createAuth } from "./auth";
+import { ORG_CLAIM } from "./auth-options";
+import { renderPage } from "./pages";
+import { createServer } from "./server";
+import { embedderFor } from "./embeddings";
+import { resolveTenant, type TenantContext } from "./tenancy/context";
+import { salesDatabaseFor } from "./tenancy/router";
+
+// Better Auth is created on the first request, not when the Worker starts:
+// it reads D1 while starting, and Workers allow I/O only inside a request.
+// It is then reused by later requests on this copy of the Worker. It holds no
+// request data: users, sessions and companies live in D1 (DB), sales in Neon (via HYPERDRIVE).
+let auth: Auth | undefined;
+let protectedMcp: ((request: Request) => Promise<Response>) | undefined;
+
+function getAuth(): Auth {
+  auth ??= createAuth(env);
+  return auth;
+}
+
+// The MCP handler builds a fresh McpServer for every request. The verified
+// caller arrives in authInfo (set below, after the token check), never from
+// the request body, so a tool cannot be tricked into acting for someone else.
+// The caller's sales database was chosen by the tenant router before this runs.
+const mcpHandler = createMcpHandler(
+  ({ authInfo }) => {
+    const { caller, salesDb } = verifiedFrom(authInfo);
+    return createServer(env.DB, salesDb, caller, { cache: env.CACHE, baseUrl: env.BETTER_AUTH_URL, embedder: embedderFor(env) });
+  },
+  { route: "/mcp" },
+);
+
+function verifiedFrom(authInfo: AuthInfo | undefined): { caller: TenantContext; salesDb: string } {
+  const caller = authInfo?.extra?.caller as TenantContext | undefined;
+  const salesDb = authInfo?.extra?.salesDb;
+  // Unreachable: /mcp only reaches the handler through the token check and the router.
+  if (!caller || typeof salesDb !== "string") throw new Error("No verified caller for this MCP request.");
+  return { caller, salesDb };
+}
+
+// /mcp requires a valid access token. requireMcpAuth checks its signature
+// (against the keys at /api/auth/jwks), issuer, expiry and audience (this /mcp),
+// and answers 401 with the WWW-Authenticate discovery header when it is missing.
+function getProtectedMcp(): (request: Request) => Promise<Response> {
+  protectedMcp ??= requireMcpAuth(getAuth(), verifiedMcpRequest, { resource: `${env.BETTER_AUTH_URL}/mcp` });
+  return protectedMcp;
+}
+
+// Runs only after requireMcpAuth has verified the token. claims are its contents.
+async function verifiedMcpRequest(request: Request, claims: Record<string, unknown>): Promise<Response> {
+  // One tenant context for the whole request: the company and person from the token,
+  // the role and tier read from D1 now, so removing or demoting someone applies on
+  // their next call (src/tenancy/context.ts).
+  const resolved = await resolveTenant(env.DB, claims, ORG_CLAIM);
+  if (!resolved.ok) return forbidden(resolved.message);
+  const caller = resolved.context;
+  // The tenant router: the shared database or the company's own. It fails closed.
+  const route = salesDatabaseFor(env, caller);
+  if (!route.ok) return unavailable(route.message);
+  const scope = typeof claims.scope === "string" ? claims.scope : "";
+  const authInfo: AuthInfo = {
+    token: bearerToken(request),
+    clientId: typeof claims.azp === "string" ? claims.azp : typeof claims.client_id === "string" ? claims.client_id : "unknown",
+    scopes: scope.split(" ").filter(Boolean),
+    expiresAt: typeof claims.exp === "number" ? claims.exp : undefined,
+    extra: { caller, salesDb: route.connectionString },
+  };
+  return mcpHandler.fetch(request, { authInfo });
+}
+
+function bearerToken(request: Request): string {
+  return request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+}
+
+function forbidden(message: string): Response {
+  return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message } }, { status: 403 });
+}
+
+function unavailable(message: string): Response {
+  return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32002, message } }, { status: 503 });
+}
+
+export default {
+  async fetch(request): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/mcp") return getProtectedMcp()(request);
+    // Better Auth: its API, and the discovery documents clients read after a 401
+    // (protected-resource metadata, authorization-server metadata, OpenID configuration).
+    if (pathname.startsWith("/api/auth/") || pathname.startsWith("/.well-known/")) return getAuth().handler(request);
+    // The sign-in, company and consent pages.
+    const page = renderPage(pathname);
+    if (page) return page;
+    return new Response("Not found. The MCP endpoint is /mcp.", { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;
