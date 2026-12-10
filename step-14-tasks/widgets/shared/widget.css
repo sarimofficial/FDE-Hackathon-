@@ -1,0 +1,48 @@
+/* Shared look for every widget. Colours, fonts and radii come from the host's CSS
+   variables (set by useHostStyles), with plain fallbacks for a host that sends none.
+   prefers-color-scheme covers a host that sends no theme at all. */
+:root {
+  color-scheme: light dark;
+  --bg: var(--color-background-primary, #ffffff);
+  --bg-alt: var(--color-background-secondary, #f4f5f7);
+  --text: var(--color-text-primary, #16181d);
+  --muted: var(--color-text-secondary, #5b6270);
+  --line: var(--color-border-primary, #d9dde3);
+  --accent: var(--color-ring-primary, #1f6feb);
+  --danger: var(--color-text-danger, #b42318);
+  --success: var(--color-text-success, #067647);
+  --radius: var(--border-radius-md, 8px);
+  --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--color-background-primary, #17191e);
+    --bg-alt: var(--color-background-secondary, #20232a);
+    --text: var(--color-text-primary, #e8eaee);
+    --muted: var(--color-text-secondary, #a1a7b3);
+    --line: var(--color-border-primary, #343842);
+    --accent: var(--color-ring-primary, #4c8dff);
+    --danger: var(--color-text-danger, #f97066);
+    --success: var(--color-text-success, #47cd89);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: transparent; color: var(--text); font: 14px/1.45 var(--font); }
+.widget { padding: 12px 14px; }
+h1 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
+.note { color: var(--muted); margin: 6px 0; }
+.note.error { color: var(--danger); }
+.note.success { color: var(--success); }
+button {
+  font: inherit; color: var(--text); background: var(--bg-alt); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 6px 12px; cursor: pointer;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: 0.55; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, th button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+input, select {
+  font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 5px 8px;
+}

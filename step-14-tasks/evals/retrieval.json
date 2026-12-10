@@ -1,0 +1,27 @@
+{
+  "about": "Step 08 retrieval question set (book lesson 19.16). Six questions per policy set: five the policies answer, with the document and rule line that answers them, and one they do not, which must abstain. Worded the way a salesperson asks, not in the policy's own words. Run: npm run eval:retrieval -- --embedder real|test",
+  "passMark": { "found": 10, "abstained": 2 },
+  "questions": [
+    { "set": "standard", "question": "What's the biggest discount I can offer a new customer on their first order?", "expect": { "document": "discounts", "line": 2 } },
+    { "set": "standard", "question": "Who has to approve it if I want to give a customer 12% off?", "expect": { "document": "discounts", "line": 3 } },
+    { "set": "standard", "question": "A customer opened the pack and now wants a refund. Can they return it?", "expect": { "document": "returns", "line": 2 } },
+    { "set": "standard", "question": "How many days does a customer have to report goods that arrived damaged?", "expect": { "document": "returns", "line": 3 } },
+    { "set": "standard", "question": "What happens when a customer's invoice is 50 days overdue?", "expect": { "document": "credit-terms", "line": 5 } },
+    { "set": "standard", "question": "What time does the warehouse open on Sunday?", "expect": "abstain" },
+
+    { "set": "enterprise", "question": "How much can I knock off the list price without asking anybody?", "expect": { "document": "discounts", "line": 1 } },
+    { "set": "enterprise", "question": "Does a big one-off order get a volume discount?", "expect": { "document": "discounts", "line": 5 } },
+    { "set": "enterprise", "question": "What does a customer need from customer service before sending goods back?", "expect": { "document": "returns", "line": 4 } },
+    { "set": "enterprise", "question": "How long until the refund reaches the customer's bank?", "expect": { "document": "returns", "line": 5 } },
+    { "set": "enterprise", "question": "Once a credit account is approved, when is payment due?", "expect": { "document": "credit-terms", "line": 2 } },
+    { "set": "enterprise", "question": "Who won the cricket match last night?", "expect": "abstain" }
+  ],
+  "productCodes": {
+    "about": "Questions that name a product by its size or pack code, where the exact token matters more than the meaning. Not part of the pass mark: scripts/compare-search.mjs uses them to compare search by words, search by meaning and hybrid (reciprocal rank fusion) on the demo company's products.",
+    "questions": [
+      { "question": "Do we stock atta in 10kg?", "expect": "Atta Flour 10kg" },
+      { "question": "Price of the 5L oil?", "expect": "Cooking Oil 5L" },
+      { "question": "Is the 900g pack available?", "expect": "Black Tea 900g" }
+    ]
+  }
+}
