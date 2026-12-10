@@ -1,0 +1,14 @@
+customer_email,product,quantity,order_date
+ali@karachifoods.example,Basmati Rice 5kg,10,2026-12-01
+orders@lahoretraders.example,Cooking Oil 5L,4,2026-12-02
+buy@islamabadmart.example,Atta Flour 10kg,25,2026-12-03
+info@fsdwholesale.example,Sugar 5kg,12,2026-12-03
+sales@multangrocers.example,Desi Ghee 1kg,6,2026-12-04
+team@peshawarbazaar.example,Black Tea 900g,8,2026-12-05
+hello@sukkursupplies.example,Turmeric 500g,15,2026-12-06
+ali@karachifoods.example,Red Chilli Powder 500g,3,
+nobody@nowhere.example,Sugar 5kg,2,2026-12-07
+ali@karachifoods.example,Golden Saffron 1g,1,2026-12-07
+orders@lahoretraders.example,Sella Rice 10kg,lots,2026-12-08
+buy@islamabadmart.example,Cooking Oil 5L,2,2027-01-15
+not-an-email,Sugar 5kg,1,2026-12-09

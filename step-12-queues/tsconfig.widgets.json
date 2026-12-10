@@ -1,0 +1,18 @@
+{
+  // The widgets run in the browser (the host's iframe), not in the Worker, so they
+  // get DOM types and React's JSX here, kept apart from the Worker's tsconfig.json.
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": [],
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["widgets/**/*.ts", "widgets/**/*.tsx"]
+}
