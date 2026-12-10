@@ -1,0 +1,22 @@
+form { display: grid; gap: 12px; }
+label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+label select, label input { color: var(--text); font-size: 14px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px 10px; margin: 0; display: grid; gap: 6px; }
+legend { color: var(--muted); font-size: 13px; padding: 0 4px; }
+.line { display: grid; grid-template-columns: 1fr 76px 100px auto; gap: 6px; align-items: center; }
+.line select { min-width: 0; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.subtotal { color: var(--muted); }
+.estimate { margin: 0; }
+.issues { margin: 0; padding-left: 18px; }
+.confirm { border: 1px solid var(--accent); border-radius: var(--radius); padding: 10px; }
+.confirm p { margin: 0 0 8px; }
+.lines { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lines td, .lines th { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.lines .num { text-align: right; }
+@media (max-width: 420px) {
+  .row { grid-template-columns: 1fr; }
+  .line { grid-template-columns: 1fr 64px auto; }
+  .line .subtotal { display: none; }
+}

@@ -1,0 +1,9 @@
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+caption { text-align: left; padding: 6px 10px; caption-side: bottom; }
+th, td { padding: 6px 10px; text-align: left; white-space: nowrap; }
+th { background: var(--bg-alt); border-bottom: 1px solid var(--line); font-weight: 600; }
+.num { text-align: right; }
+tbody tr:nth-child(even) { background: var(--bg-alt); }
+button.sort { all: unset; cursor: pointer; font-weight: 600; }
+th.num button.sort { display: inline-block; width: 100%; text-align: right; }
