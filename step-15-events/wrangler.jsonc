@@ -1,0 +1,181 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // One Worker per step, so earlier steps stay live while they are graded.
+  // Step 15 copied from step 14 on 11 Dec. The KV namespace, the D1 database, the two Hyperdrive
+  // configs, the queues and the Workflow below are for step 15 alone (never step 14's). Each ID
+  // is a placeholder until its resource is created, and is then replaced with the real (non-secret)
+  // ID. Until then a deploy fails loudly instead of quietly sharing step 14's resources.
+  "name": "learn-mcp-step-15",
+  "main": "src/index.ts",
+  // The newest date the pinned Workers runtime accepts (step created 2026-12-10 UTC,
+  // but workerd 1.20261129.1 stops at 2026-12-06). No nodejs_compat flag: Node.js
+  // compatibility is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-06",
+  "observability": {
+    "enabled": true
+  },
+  // The widgets (added in step 09): npm run build:widgets turns each one into a single HTML
+  // file in dist/widgets/, and src/widgets.ts imports those files as text. So the
+  // HTML ships inside the Worker at deploy time; nothing is read from disk at run time.
+  // The skills (step 10) travel the same way: src/skills.ts imports the Markdown files in
+  // skills/ as text, so they are bundled too. Wrangler matches a glob against the import's path
+  // relative to src/ ("../skills/..."), so "skills/**/*.md" did not match it; "**/*.md" does.
+  // It only affects files the Worker imports: the policies/ Markdown is loaded into Neon by
+  // scripts and is never imported.
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.html", "**/*.md"],
+      "fallthrough": true
+    }
+  ],
+  // A cache of per-company settings (src/settings.ts). Every key starts with the
+  // company (org:<orgId>:settings), built by src/tenancy/names.ts. Neon stays the
+  // source of truth; an update deletes the key. The namespace is created at deploy
+  // time (`wrangler kv namespace create learn-mcp-step-15-cache`), which prints this ID.
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "97923a47f94942b6b938edaf7ff1f023"
+    }
+  ],
+  // Workers AI, for embeddings (src/embeddings.ts): @cf/baai/bge-m3 turns a question
+  // or a new policy rule into 1,024 numbers. There is no local simulator, so
+  // `npm run dev` calls your Cloudflare account (free allowance: 10,000 neurons a day);
+  // the tests never call it (vitest.config.ts turns remote bindings off and uses the
+  // test embedder).
+  "ai": {
+    "binding": "AI"
+  },
+  // Better Auth's data (users, sessions, companies, members, OAuth clients and tokens).
+  // D1 holds auth data only; business data is in Neon. This database belongs to step 15 only.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-15-auth",
+      "database_id": "0713bb3a-44b7-493e-ba20-aaa49cc000de",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The public address of this Worker: Better Auth's issuer, and /mcp is the token audience.
+  // .dev.vars overrides it with http://localhost:8787 for npm run dev.
+  // BETTER_AUTH_SECRET is a secret: set it with `wrangler secret put`, never here.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-15.nmovie995.workers.dev"
+  },
+  // The sales database (Neon's production branch step-15), reached only through
+  // Hyperdrive: it pools connections near Neon, and it holds the password, so the
+  // Worker has no connection string of its own. Query caching is off (see
+  // scripts/hyperdrive.mjs, which creates the config and prints this ID).
+  // Locally, `npm run dev` points this binding at the development branch through
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE in .env.dev (git-ignored).
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "30ff2a66a01f4361a50cf4db5d6be8dc"
+    },
+    // The enterprise tier: one company's own database (stockroom_enterprise on the
+    // same branch), as its own role stockroom_enterprise_app. The tenant registry in
+    // D1 names this binding for that company; src/tenancy/router.ts picks it.
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "576baea56a514767b0090f614d0f29f3"
+    }
+  ],
+  // Step 11: one UserState Durable Object per signed-in person in a company
+  // (src/user-state.ts), holding a draft order and a rate-limit counter. It lives in this
+  // same Worker; the /mcp handler stays stateless. Named from the verified company and user
+  // (src/tenancy/names.ts), never from tool input. The Workers Free plan only supports
+  // SQLite-backed Durable Objects, so the class is created with new_sqlite_classes.
+  // Step 15: one CompanyEvents Durable Object per company (src/events/company-events.ts), named
+  // org:<orgId> from the verified company, holding the company's event subscriptions and which event each
+  // subscription has already received. A new class needs a new migration tag (v2).
+  "durable_objects": {
+    "bindings": [
+      { "name": "USER_STATE", "class_name": "UserState" },
+      { "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["UserState"] },
+    { "tag": "v2", "new_sqlite_classes": ["CompanyEvents"] }
+  ],
+  // Step 12: background order imports (src/imports/). This same Worker is the producer
+  // (bulk_import_orders sends one message per 50 CSV rows) and the consumer (the queue()
+  // handler in src/index.ts). The names carry the step number, because a queue has one
+  // consumer: a later step that copies this config with the same names would take this
+  // step's messages. Create both before deploying:
+  //   npx wrangler queues create learn-mcp-step-15-order-imports
+  //   npx wrangler queues create learn-mcp-step-15-order-imports-dlq
+  // Step 15 adds the events queue: create_order sends the IDs of the events it wrote to the outbox, and
+  // the queue() handler delivers them to webhook subscribers. Create it before deploying:
+  //   npx wrangler queues create learn-mcp-step-15-events
+  "queues": {
+    "producers": [
+      { "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-15-order-imports" },
+      { "binding": "EVENTS", "queue": "learn-mcp-step-15-events" }
+    ],
+    "consumers": [
+      {
+        // Events (src/events/consumer.ts). A subscriber that did not answer is tried again with a growing
+        // delay, 4 more times (the Events extension asks for 3 to 5 attempts), then the message is dropped.
+        // No dead-letter queue: the event itself stays in the outbox, readable with events/poll and
+        // list_recent_events, so nothing is lost when a webhook gives up.
+        "queue": "learn-mcp-step-15-events",
+        "max_batch_size": 10,
+        "max_batch_timeout": 2,
+        "max_retries": 4,
+        "retry_delay": 10,
+        "max_concurrency": 2
+      },
+      {
+        "queue": "learn-mcp-step-15-order-imports",
+        // Up to 5 messages (250 rows) per call of queue(), or whatever has arrived after
+        // 5 seconds. Each message is written in its own short transaction, so a small batch
+        // keeps one call well inside the Workers time limits and gentle on Neon.
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        // A message the consumer asks to retry (the database could not be reached) is tried
+        // 3 more times, with the consumer's own growing delay; then it moves to the
+        // dead-letter queue instead of being lost.
+        "max_retries": 3,
+        "retry_delay": 10,
+        "dead_letter_queue": "learn-mcp-step-15-order-imports-dlq",
+        // At most 2 copies of the consumer at once, so a big import cannot open dozens of
+        // connections to Neon at the same moment.
+        "max_concurrency": 2
+      },
+      {
+        // The dead-letter queue's own consumer (src/imports/consumer.ts): it marks each
+        // message's rows failed with a reason, so the import still finishes. Without a
+        // consumer, a dead-letter queue keeps messages for four days, then deletes them.
+        "queue": "learn-mcp-step-15-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 5,
+        "retry_delay": 30
+      }
+    ]
+  },
+  // Step 13: the sales-report Workflow (src/reports/workflow.ts). It is defined and bound in this
+  // same Worker: the class is exported from src/index.ts, and the report tools create and look up
+  // runs through the SALES_REPORT binding. A Workflow name is unique in the account, so it carries
+  // the step number. Nothing to create beforehand: the first deploy registers it.
+  "workflows": [
+    {
+      "name": "learn-mcp-step-15-sales-report",
+      "binding": "SALES_REPORT",
+      "class_name": "GenerateSalesReport"
+    }
+  ],
+  // Step 15: every 10 minutes the scheduled() handler re-publishes events that were committed to the outbox
+  // but never reached the queue (the send after the commit failed). See src/events/publish.ts.
+  "triggers": {
+    "crons": ["*/10 * * * *"]
+  },
+  // Secrets the Worker needs. Set with `wrangler secret put`, and in .dev.vars for
+  // local runs. Listing them here also gives their types, without reading .dev.vars.
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET"]
+  }
+}
