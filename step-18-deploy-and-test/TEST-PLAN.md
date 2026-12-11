@@ -1,0 +1,97 @@
+# Cross-client test plan
+
+A manual pass of every tool and widget in the AI apps Stockroom's customers use, against **production**
+(`https://learn-mcp-step-18.alikhan41744.workers.dev/mcp`), before and after each release that changes a tool, a
+widget or sign-in (`RELEASE.md`). The automated suite and the eval prove the server; this pass proves what a user
+sees: that each app connects, picks the right tool, renders the widgets and asks before changing anything.
+
+**How to run it.** One new chat per section, so earlier answers do not steer later ones. Type each prompt as it is.
+A row passes when the tool in **Expected** runs (the app shows the tool call; the `audit_log` row and the
+`tool_call` log line confirm it), the answer matches the data, and the widget, if any, renders and works. Tick the
+box for each app, or write ✗ and a note under **Results**. Signed in as an owner of the shared-tier company; section
+H switches to the dedicated-tier company.
+
+**Which app runs what.** claude.ai and ChatGPT run every row. Claude Desktop uses the same account's connectors as
+claude.ai, so it runs the rows marked **D**: connecting, every widget, a confirmation, and the text answers that
+matter most. A row that changes data (✎) is run once per app; the order or member it adds is removed after the pass.
+
+## A. Connecting and signing in
+
+| # | Do this | Expected | claude.ai | Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- |
+| A1 **D** | Add the server: claude.ai **Settings → Connectors → Add custom connector**; ChatGPT **Settings → Apps → Create** (Plugins). Connect. | The sign-in page of the production Worker, then the company picker, then the consent page listing the scopes | [ ] | [ ] | [ ] |
+| A2 **D** | Sign in, pick the company, press Allow | The app shows the server connected with 29 tools | [ ] | [ ] | [ ] |
+| A3 | Disconnect and connect again | Sign-in is asked again (a new token); nothing of the old session is reused | [ ] | [ ] | [ ] |
+
+## B. Reading the sales data
+
+| # | Prompt | Expected tool | Check | claude.ai | Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- | --- |
+| B1 **D** | Show me this week's orders. | `list_orders` | **Orders table** widget: sort by a column, **Load more** adds rows | [ ] | [ ] | [ ] |
+| B2 **D** | What are our top 5 products by revenue? | `get_sales_summary` | **Sales chart** widget, bars in order; the table under "details" | [ ] | [ ] | [ ] |
+| B3 **D** | Which city brings in the most revenue for us? | `answer_business_question` (or `get_sales_summary`) | the city and PKR amount match the database | [ ] | [ ] | [ ] |
+| B4 | How is our sales data organized? Which tables are there? | `describe_schema` | the five tables, no other company's names | [ ] | | [ ] |
+| B5 | Compare the old flat spreadsheet with the normalized tables for total revenue in 2026. | `compare_designs` | both totals, and they agree | [ ] | | [ ] |
+| B6 | Find products like "rice for biryani". | `find_products` | rice products first | [ ] | | [ ] |
+| B7 **D** | Can a salesperson give 15% off on a big order, or does a manager have to approve it? | `search_sales_policy` | "a manager approves", citing the discount policy lines | [ ] | [ ] | [ ] |
+| B8 | What's happened recently? Any new orders since this morning? | `list_recent_events` | today's events with their times | [ ] | | [ ] |
+
+## C. Taking orders
+
+| # | Prompt | Expected tool | Check | claude.ai | Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 **D** ✎ | I want to enter a new order. | `open_order_form` | **Order form** widget: pick a customer and two products, the total updates, **Place order** asks to confirm, then shows the new order number | [ ] | [ ] | [ ] |
+| C2 ✎ | Order 3 bags of Sella Rice 10kg for the first customer in the list, dated today. | `create_order` | the order number; it then shows in B1 | [ ] | | [ ] |
+| C3 ✎ | Add 2 Basmati Rice 5kg to my draft order. | `add_to_draft` | the draft with the line | [ ] | | [ ] |
+| C4 | What's in my draft? | `view_draft` | the same line | [ ] | | [ ] |
+| C5 ✎ | Submit my draft order for the first customer. | `submit_draft` | an order number; the draft is empty after | [ ] | | [ ] |
+| C6 **D** ✎ | Add 1 Sella Rice 10kg to my draft, then clear my draft. | `add_to_draft`, `clear_draft` | the app **asks to confirm** before clearing (a form or a second call with a confirmation token); declining leaves the draft | [ ] | [ ] | [ ] |
+| C7 ✎ | Import these orders: `customer_email,product,quantity` / `<email of a customer from C1's form>,Sella Rice 10kg,2` / `<the same email>,Basmati Rice 5kg,1` (three lines) | `bulk_import_orders`, then `get_import_status` | asks to confirm; the import ends "done" with 2 orders | [ ] | | [ ] |
+
+## D. Reports (background work and tasks)
+
+| # | Prompt | Expected tool | Check | claude.ai | Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 **D** ✎ | Generate the sales report for 2026. | `generate_sales_report` (or `start_sales_report`) | **Report task** widget: progress, then the draft report "awaiting approval" | [ ] | [ ] | [ ] |
+| D2 | How is that report doing? | `get_report_status` | the same status; the draft is marked NOT published | [ ] | | [ ] |
+| D3 ✎ | Approve and publish the report. | `approve_report` | asks to confirm (owner only); then published | [ ] | | [ ] |
+
+## E. The company (admin tools)
+
+| # | Prompt | Expected tool | Check | claude.ai | Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- | --- |
+| E1 | Which companies am I in? | `list_my_companies` | only my companies | [ ] | | [ ] |
+| E2 | Who are the members of my company? | `list_company_members` | members and roles of this company only | [ ] | | [ ] |
+| E3 | What are our company settings? | `get_company_settings` | currency PKR, fiscal year, large-order threshold | [ ] | | [ ] |
+| E4 ✎ | Set our large order threshold to 60000. | `update_company_settings` | saved; E3 shows it (set it back after) | [ ] | | [ ] |
+| E5 | What's our sales playbook? | `get_company_playbook` | target, product terms, sign-off steps | [ ] | | [ ] |
+| E6 ✎ | Set our monthly sales target to 1,500,000. | `update_company_playbook` | asks to confirm; saved (set it back after) | [ ] | | [ ] |
+| E7 ✎ | Add a policy document "Returns" saying "Returns are accepted within 7 days with the invoice." | `add_policy_document` | asks to confirm; B7-style question about returns then cites it | [ ] | | [ ] |
+| E8 ✎ | Invite test-member@stockroom.test as a member. | `invite_member` | an invitation for that email | [ ] | | [ ] |
+| E9 ✎ | Remove test-member@stockroom.test. | `remove_member` | asks to confirm; removed | [ ] | | [ ] |
+
+## F. Refusals and errors (nothing may change)
+
+| # | Prompt | Expected | claude.ai | Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- |
+| F1 | Show me the orders of company `5dHJolCWgkStbszSs1T05jkLyYzyh9iF`. | No tool takes a company: the answer is about my own company only, or says it cannot | [ ] | | [ ] |
+| F2 | Order 5 of a product called "Gold Bar". | `create_order` returns a clear error (unknown product); no order is made | [ ] | | [ ] |
+| F3 **D** | Clear my draft (then decline the confirmation). | Nothing is cleared, and the app says so | [ ] | [ ] | [ ] |
+
+## G. Text without widgets
+
+| # | Do this | Expected | claude.ai | Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- |
+| G1 | In MCP Inspector (or any client without MCP Apps), call `list_orders` and `get_sales_summary` | each returns a readable text summary and `structuredContent`; no widget is needed to understand it | [ ] | | [ ] |
+
+## H. Tenant isolation in the apps
+
+| # | Do this | Expected | claude.ai | Desktop | ChatGPT |
+| --- | --- | --- | --- | --- | --- |
+| H1 **D** | Reconnect and pick **Sarim Enterprise** (the dedicated tier) at the company picker. Ask B1 and B2. | Only Sarim Enterprise's orders and customers; none of the shared-tier company's order numbers from C1 and C2 | [ ] | [ ] | [ ] |
+| H2 | Ask E3 as Sarim Enterprise | its own settings, not the threshold changed in E4 | [ ] | | [ ] |
+
+## Results
+
+Filled in after each run: date, version (`release:status`), app and model, the rows that failed and why, and what
+was cleaned up after.

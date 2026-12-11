@@ -1,0 +1,230 @@
+# Step 18: test, deploy to staging, check staging, then deploy to production after a person approves.
+#
+#   every push or pull request that touches the step:  architecture check + the full test suite (no secrets needed)
+#   a push to main:                                    + deploy to STAGING (D1 and Neon migrations, then the Worker)
+#                                                      + the staging gate: the live cross-tenant suite and the eval
+#                                                        against staging, which fails when the pass rate drops
+#                                                      + deploy to PRODUCTION, which waits for a reviewer to approve
+#                                                        it (the "production" environment's protection rule)
+#
+# The deploy jobs need GitHub secrets (step-18-deploy-and-test/ENVIRONMENTS.md lists them). Without
+# CLOUDFLARE_API_TOKEN they are skipped and say so in the run summary, so a fork without secrets still gets green
+# tests. Every job uses the secrets it needs and no others.
+name: Step 18 CI/CD
+
+on:
+  push:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/step-18-ci.yml"
+  pull_request:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/step-18-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time: a second push to main waits instead of racing the first to staging or production.
+concurrency:
+  group: step-18-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
+
+jobs:
+  architecture:
+    name: Architecture check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The rules in ARCHITECTURE.md hold
+        run: bash scripts/check-architecture.sh
+      # Proves the check can fail: a tool file that imports the database driver must break rule 1.
+      - name: A deliberate driver import must fail the check
+        run: |
+          sed -i '1i import { Client as RawClient } from "pg";' src/server.ts
+          if bash scripts/check-architecture.sh; then
+            echo "The check passed a tool file that imports the database driver, so it does not enforce rule 1."
+            exit 1
+          fi
+          git checkout -- src/server.ts
+
+  tests:
+    name: Tests in the Workers runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Roles and the Worker's addresses for the CI database
+        run: node scripts/ci-database.mjs
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build the widgets
+        run: npm run build:widgets
+      - name: Cross-tenant suite (test/tenancy)
+        run: |
+          set -o pipefail
+          npx vitest run test/tenancy 2>&1 | tee vitest-tenancy.log
+      - name: Every other test (environments included)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          npx vitest run --exclude "test/tenancy/**" 2>&1 | tee vitest-other.log
+      - name: The end of each failed test run, in the run summary
+        if: failure()
+        shell: bash
+        run: |
+          for log in vitest-tenancy.log vitest-other.log; do
+            [ -f "$log" ] || continue
+            { echo "### $log (last 120 lines)"; echo "\`\`\`"; tail -n 120 "$log" | sed "s/\x1b\[[0-9;]*m//g"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"
+            message=$({ grep -E "FAIL|Error|rror:|Unhandled|✗|×|Tests |Test Files" "$log" || true; } | sed "s/\x1b\[[0-9;]*m//g" | tail -n 60 | sed -e "s/%/%25/g" -e "s/\r//g" | awk "{printf \"%s%%0A\", \$0}")
+            echo "::error title=$log::$message"
+          done
+
+  # Secrets cannot be read in a job's `if`, so this job says which ones exist (never their values).
+  release-secrets:
+    name: Release secrets present?
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      cloudflare: ${{ steps.check.outputs.cloudflare }}
+    steps:
+      - id: check
+        working-directory: .
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "cloudflare=true" >> "$GITHUB_OUTPUT"; else
+            echo "cloudflare=false" >> "$GITHUB_OUTPUT"
+            echo "Deploys skipped: add CLOUDFLARE_API_TOKEN and the other secrets in step-18-deploy-and-test/ENVIRONMENTS.md." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: [architecture, tests, release-secrets]
+    if: needs.release-secrets.outputs.cloudflare == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://learn-mcp-step-18-staging.alikhan41744.workers.dev/mcp
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: D1 auth migrations (staging)
+        run: npx wrangler d1 migrations apply learn-mcp-step-18-staging-auth --remote --env staging
+      # The staging branch's owner address, only when the secret is there; the file lives for this job only.
+      - name: Neon migrations on every staging tenant database
+        env:
+          STAGING_MIGRATION_DATABASE_URL: ${{ secrets.STAGING_MIGRATION_DATABASE_URL }}
+        run: |
+          if [ -z "$STAGING_MIGRATION_DATABASE_URL" ]; then echo "No STAGING_MIGRATION_DATABASE_URL: Neon migrations skipped." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          printf 'MIGRATION_DATABASE_URL=%s\n' "$STAGING_MIGRATION_DATABASE_URL" > .env.migrate.staging
+          npm run db:migrate:all:staging
+          rm -f .env.migrate.staging
+      - name: Deploy the Worker (staging)
+        run: npm run deploy:staging -- --message "CI ${{ github.sha }}"
+
+  staging-gate:
+    name: Staging gate (cross-tenant suite + evals)
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    env:
+      STAGING_SHARED_EMAIL: ${{ secrets.STAGING_SHARED_EMAIL }}
+      STAGING_SHARED_PASSWORD: ${{ secrets.STAGING_SHARED_PASSWORD }}
+      STAGING_ENTERPRISE_EMAIL: ${{ secrets.STAGING_ENTERPRISE_EMAIL }}
+      STAGING_ENTERPRISE_PASSWORD: ${{ secrets.STAGING_ENTERPRISE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Live cross-tenant suite against staging
+        run: npm run staging:isolation
+      # The Claude API when ANTHROPIC_API_KEY is set (what the step asks for); otherwise Workers AI, whose account is
+      # a different one from the Worker's, so its ID comes from its own secret.
+      - name: Evals against staging (blocks the release if the pass rate drops)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WORKERS_AI_API_TOKEN: ${{ secrets.WORKERS_AI_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.WORKERS_AI_ACCOUNT_ID }}
+        run: npm run evals:staging
+      - name: Keep the eval results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: staging-evals-${{ github.sha }}
+          path: step-18-deploy-and-test/evals/RESULTS.md
+          if-no-files-found: ignore
+
+  deploy-production:
+    name: Deploy to production (needs approval)
+    needs: staging-gate
+    runs-on: ubuntu-latest
+    # The "production" environment has a required reviewer, so this job waits until a person approves it.
+    environment:
+      name: production
+      url: https://learn-mcp-step-18.alikhan41744.workers.dev/mcp
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: D1 auth migrations (production)
+        run: npx wrangler d1 migrations apply learn-mcp-step-18-auth --remote --env production
+      - name: Neon migrations on every production tenant database
+        env:
+          PRODUCTION_MIGRATION_DATABASE_URL: ${{ secrets.PRODUCTION_MIGRATION_DATABASE_URL }}
+        run: |
+          if [ -z "$PRODUCTION_MIGRATION_DATABASE_URL" ]; then echo "No PRODUCTION_MIGRATION_DATABASE_URL: run npm run db:migrate:all:deploy by hand if this release has a migration." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          printf 'MIGRATION_DATABASE_URL=%s\n' "$PRODUCTION_MIGRATION_DATABASE_URL" > .env.migrate.deploy
+          npm run db:migrate:all:deploy
+          rm -f .env.migrate.deploy
+      # A new version at 100%. For a gradual rollout (10%, then 50%, then 100%), see RELEASE.md.
+      - name: Deploy the Worker (production)
+        run: npm run deploy:production -- --message "CI ${{ github.sha }}"
+      - name: The live /mcp asks for a token
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST https://learn-mcp-step-18.alikhan41744.workers.dev/mcp -H "content-type: application/json" -d '{}')
+          echo "Production /mcp without a token: HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+          test "$code" = "401"

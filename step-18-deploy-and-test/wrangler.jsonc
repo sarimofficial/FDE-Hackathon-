@@ -1,0 +1,205 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Step 18: three environments from one file (ENVIRONMENTS.md).
+  //   - development (this top level): only ever runs on your computer, with `npm run dev` and `npm test`.
+  //     Its KV, D1 and queues are Wrangler's local simulations, and Hyperdrive points at the development
+  //     Neon branch through .env.dev. Its IDs are not real, so a deploy without --env fails instead of
+  //     reaching staging or production by accident.
+  //   - staging (env.staging): learn-mcp-step-18-staging, where every change goes first. Its own D1, KV,
+  //     queues, Workflow, Hyperdrive configs and Neon branch (step-18-staging), with test companies only.
+  //   - production (env.production): learn-mcp-step-18, the server customers connect to. Its own D1, KV,
+  //     queues, Workflow, Hyperdrive configs and Neon branch (step-18).
+  // Bindings and vars are not inherited by an environment (Wrangler's "non-inheritable keys"), so each
+  // environment lists all of them. test/environments.test.ts checks that staging and production share
+  // none of them.
+  "name": "learn-mcp-step-18-dev",
+  "main": "src/index.ts",
+  // The newest date the pinned Workers runtime accepts (step created 2026-12-11 UTC,
+  // but workerd 1.20261129.1 stops at 2026-12-06). No nodejs_compat flag: Node.js
+  // compatibility is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-06",
+  // Step 17: Workers Logs keeps every console line (the tool_call JSON lines are searchable by field), and
+  // traces record each request with Cloudflare's own spans (D1, KV, Durable Objects, Queues, fetch) plus ours
+  // from src/observability.ts (tool, neon.transaction, queue.send, queue.consume, workflow.create).
+  // Every request is sampled (rate 1): this server gets little traffic. A busy one would lower the trace rate.
+  // Inherited by staging and production.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  // The widgets (step 09) and skills (step 10) are imported as text and ship inside the Worker.
+  // Wrangler matches a glob against the import's path relative to src/ ("../skills/..."), so "**/*.md".
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.html", "**/*.md"],
+      "fallthrough": true
+    }
+  ],
+  // Step 15: every 10 minutes the scheduled() handler re-publishes events that were committed to the outbox
+  // but never reached the queue (src/events/publish.ts). Inherited: each environment sweeps its own outbox.
+  "triggers": {
+    "crons": ["*/10 * * * *"]
+  },
+  // Durable Object classes (steps 11 and 15). A Durable Object belongs to its Worker, so staging's and
+  // production's objects are separate even though the class names are the same. Inherited.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["UserState"] },
+    { "tag": "v2", "new_sqlite_classes": ["CompanyEvents"] }
+  ],
+  //
+  // ---------- development (local only) ----------
+  //
+  "vars": {
+    "BETTER_AUTH_URL": "http://localhost:8787",
+    "ENVIRONMENT": "development"
+  },
+  // Which version of the Worker is running (its ID and upload time), for the tool_call log line.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "kv_namespaces": [{ "binding": "CACHE", "id": "local-development-cache" }],
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-18-dev-auth",
+      "database_id": "local-development-only",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "local-development-sales" },
+    { "binding": "HYPERDRIVE_ENTERPRISE", "id": "local-development-enterprise" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "USER_STATE", "class_name": "UserState" },
+      { "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+    ]
+  },
+  // Steps 12 and 15. A queue has one consumer, so every environment has its own queues: the code tells
+  // them apart by the end of the name (-order-imports, -order-imports-dlq, -events), not the prefix.
+  "queues": {
+    "producers": [
+      { "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-18-dev-order-imports" },
+      { "binding": "EVENTS", "queue": "learn-mcp-step-18-dev-events" }
+    ],
+    "consumers": [
+      { "queue": "learn-mcp-step-18-dev-events", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 4, "retry_delay": 10, "max_concurrency": 2 },
+      { "queue": "learn-mcp-step-18-dev-order-imports", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3, "retry_delay": 10, "dead_letter_queue": "learn-mcp-step-18-dev-order-imports-dlq", "max_concurrency": 2 },
+      { "queue": "learn-mcp-step-18-dev-order-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 5, "retry_delay": 30 }
+    ]
+  },
+  "workflows": [{ "name": "learn-mcp-step-18-dev-sales-report", "binding": "SALES_REPORT", "class_name": "GenerateSalesReport" }],
+  // Secrets: .dev.vars locally, `wrangler secret put <NAME> --env <environment>` for each deployed one.
+  // Each environment has its own values, so a staging secret never opens production.
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET", "CONFIRMATION_KEY"]
+  },
+  "env": {
+    //
+    // ---------- staging ----------
+    //
+    "staging": {
+      "name": "learn-mcp-step-18-staging",
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-18-staging.alikhan41744.workers.dev",
+        "ENVIRONMENT": "staging"
+      },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "kv_namespaces": [{ "binding": "CACHE", "id": "31983fbd1b134ac684020d904254ea08" }],
+      "ai": { "binding": "AI" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "learn-mcp-step-18-staging-auth",
+          "database_id": "0d8b8328-cd93-42b5-a75b-4f772a89ef43",
+          "migrations_dir": "migrations"
+        }
+      ],
+      // Neon branch step-18-staging, through scripts/hyperdrive.mjs --env staging (query caching off).
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE", "id": "fbafd9bd45d24cad931d96437434335d" },
+        { "binding": "HYPERDRIVE_ENTERPRISE", "id": "3e1a649064e546b4bf39c00d09088cae" }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "USER_STATE", "class_name": "UserState" },
+          { "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+        ]
+      },
+      "queues": {
+        "producers": [
+          { "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-18-staging-order-imports" },
+          { "binding": "EVENTS", "queue": "learn-mcp-step-18-staging-events" }
+        ],
+        "consumers": [
+          { "queue": "learn-mcp-step-18-staging-events", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 4, "retry_delay": 10, "max_concurrency": 2 },
+          { "queue": "learn-mcp-step-18-staging-order-imports", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3, "retry_delay": 10, "dead_letter_queue": "learn-mcp-step-18-staging-order-imports-dlq", "max_concurrency": 2 },
+          { "queue": "learn-mcp-step-18-staging-order-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 5, "retry_delay": 30 }
+        ]
+      },
+      "workflows": [{ "name": "learn-mcp-step-18-staging-sales-report", "binding": "SALES_REPORT", "class_name": "GenerateSalesReport" }],
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET", "CONFIRMATION_KEY"]
+      }
+    },
+    //
+    // ---------- production ----------
+    //
+    "production": {
+      "name": "learn-mcp-step-18",
+      // No custom domain: I do not own one on this Cloudflare account. With one, this would add
+      //   "routes": [{ "pattern": "mcp.example.com", "custom_domain": true }]
+      // and BETTER_AUTH_URL would become https://mcp.example.com (ENVIRONMENTS.md, "Custom domain").
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-18.alikhan41744.workers.dev",
+        "ENVIRONMENT": "production"
+      },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "kv_namespaces": [{ "binding": "CACHE", "id": "c5033d4d508849889496f414ef06f5a4" }],
+      "ai": { "binding": "AI" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "learn-mcp-step-18-auth",
+          "database_id": "3aaf6f20-de89-40f5-97d8-2c5b0c968f95",
+          "migrations_dir": "migrations"
+        }
+      ],
+      // Neon branch step-18, through scripts/hyperdrive.mjs --env production (query caching off).
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE", "id": "368fc28bf758423685dcdc09e1829625" },
+        { "binding": "HYPERDRIVE_ENTERPRISE", "id": "e1e1688bdbfc4e8eb00359e59ed3e129" }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "USER_STATE", "class_name": "UserState" },
+          { "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+        ]
+      },
+      "queues": {
+        "producers": [
+          { "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-18-order-imports" },
+          { "binding": "EVENTS", "queue": "learn-mcp-step-18-events" }
+        ],
+        "consumers": [
+          { "queue": "learn-mcp-step-18-events", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 4, "retry_delay": 10, "max_concurrency": 2 },
+          { "queue": "learn-mcp-step-18-order-imports", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3, "retry_delay": 10, "dead_letter_queue": "learn-mcp-step-18-order-imports-dlq", "max_concurrency": 2 },
+          { "queue": "learn-mcp-step-18-order-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 5, "retry_delay": 30 }
+        ]
+      },
+      "workflows": [{ "name": "learn-mcp-step-18-sales-report", "binding": "SALES_REPORT", "class_name": "GenerateSalesReport" }],
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET", "CONFIRMATION_KEY"]
+      }
+    }
+  }
+}
