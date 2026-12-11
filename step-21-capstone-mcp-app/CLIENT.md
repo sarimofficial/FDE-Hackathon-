@@ -57,7 +57,7 @@ section 5 pass.
 
 ## 3. Price
 
-> Draft for me to confirm before sending.
+Confirmed on 11 Dec 2026.
 
 | Item | Price (USD) | What it covers |
 | --- | --- | --- |

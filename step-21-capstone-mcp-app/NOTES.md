@@ -211,9 +211,7 @@ costs Stockroom far less than a cent, so the plans cover the running cost with a
 | Stripe | its fee on each real payment, taken from revenue |
 | **Total** | **about $15 to $20 a month** |
 
-**My price to Stockroom** (draft, see `CLIENT.md`): a fixed **$3,000 build fee** and **$150 a month** to run it.
-
-> TODO (you): confirm or change this price before sending CLIENT.md to Stockroom.
+**My price to Stockroom** (confirmed 11 Dec 2026, see `CLIENT.md`): a fixed **$3,000 build fee** and **$150 a month** to run it.
 
 ## Required reading
 
