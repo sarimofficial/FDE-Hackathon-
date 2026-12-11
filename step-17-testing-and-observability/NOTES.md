@@ -51,12 +51,81 @@ The eval sign-in is its own OAuth client (`npm run evals:token`: Dynamic Client 
 
 - `test/observability.test.ts`: 5 tests pass locally (the log line has exactly the expected fields and no email, product name or secret; a tool error logs `outcome: "error"`; `inSpan` returns and rethrows).
 - Typecheck and the architecture check pass.
-- CI: _to fill in after the first push._
+- **CI** (`.github/workflows/step-17-ci.yml`, "Step 17 tests"):
+  - It runs the architecture check (with the deliberate driver import) and then the tests in the Workers runtime against a Postgres service.
+  - The cross-tenant suite has its own step, so it shows on its own on every push.
+  - It took six runs to go green, on `35e68c9` (run 48739138793). Each red run found a real problem:
+    1. **Cross-tenant sweep.** Since step 16, `bulk_import_orders` asks for a typed confirmation first. The sweep never confirmed it, so no import started, and `get_import_status` failed with "no imports yet": the probe proved nothing. The sweep now confirms it (`CONFIRMED_PROBES`), so the import really runs, and the other company still cannot see it.
+    2. **Three tests the step 16 changes had broken.** compare_designs now quotes names that come from the data. The webhook test's 21st URL hit the 20-writes-a-minute limit, so a second company now takes the URLs after the first 20. The TRUNCATE check now skips the owner when it is a superuser: CI's `postgres` is one, Neon's `neondb_owner` is not.
+    3. **Every test passed, but vitest still exited 1.** The cause was "Unhandled Rejection: This socket has been closed". Six Postgres clients in `security.test.ts` and `widgets.test.ts` had no `error` listener, so the event the Workers runtime sends after a client closes became an unhandled rejection. The other test files already had the listener.
+  - **Seeing the failures.** GitHub hides job logs from anyone not signed in. So the workflow keeps each test run's output in a file, and on a failure it writes the end of it to the run summary and as an error annotation. The checks API serves annotations without signing in, and that is how I found cause 3.
 
 ## Live test in Claude and ChatGPT
 
-_To fill in: the manual pass of the eval prompts in claude.ai, Claude Desktop and ChatGPT, and the trace of a tool call in the Cloudflare dashboard._
+Full table in `evals/MANUAL-PASS.md`.
+
+**ChatGPT (plugin, OAuth with CIMD): 3/5 on the eval's live prompts.**
+
+- **Passed:**
+  - The orders table rendered for "this week's orders".
+  - The sales chart for "top 5 products": better than the Workers AI stand-in, which picked the wrong tool there.
+  - The right city for revenue.
+- **Failed:**
+  - **The discount question.** ChatGPT read the company playbook instead of searching the policies, and told the user there is no discount rule. The policy says 10% to 15% needs the sales manager's written approval. That is a wrong answer a salesperson could act on (proposal 4 in `evals/TOOL-REVIEW.md`).
+  - **"What's new since this morning".** It went to `list_orders`, which has no times (proposal 5).
+- **How I know which tool ran:** from the audit log, by ChatGPT's client ID, not from the chat.
+- **Connecting took two tries.** The OAuth sign-in had to be done in a browser that can open the workers.dev sign-in page. Until then, ChatGPT showed the plugin as added, but no consent or token ever reached the server (checked in D1).
+
+**Claude (claude.ai, Sonnet 5.5): 4/5 on the first turn, 5/5 after one opt-in.**
+
+- **What passed:**
+  - Claude chose the expected tool for top products, the city question, the discount question and recent events.
+  - On the discount question it cited the policy lines: 10% to 15% needs the sales manager's written approval.
+  - It got the question ChatGPT got wrong.
+- **The one miss, e01.** claude.ai treats widget tools from a custom connector (`[third_party_mcp_app]`) as opt-in, so it first answered "this week's orders" from the events feed and missed three orders. After I opted in, `list_orders` ran and the orders table rendered.
+- **Connecting.** The first try failed on the server, which could not fetch Claude's client metadata document within 5 seconds. A reload worked.
+
+**The two clients side by side:**
+
+- They failed on different prompts: ChatGPT on the policy question and recent events, Claude on the first widget call.
+- The automated run with one model cannot stand in for either client, which is why the step asks for both.
+
+**Trace of a tool call** (Cloudflare dashboard → the Worker → Observability → Traces; screenshot `trace.png`):
+
+- **Which call.** Trace `49fda5cdf33532bda8c3126f5c52927e` is ChatGPT's `list_orders` for e24. It ran at 12:54:01 PKT, which matches the audit row at 07:54:03 UTC.
+- **The spans, 2.15 s in all:**
+
+  | Span | Time | What it is |
+  | --- | --- | --- |
+  | `d1 first SELECT m."role" …` | 147 ms | the tenant check |
+  | `tool list_orders` | 2 s | my custom span, with `mcp.tool.name` and `mcp.tool.read_only: true` |
+  | `takeReadSlot` | 361 ms | the read rate limit, in the Durable Object |
+  | `neon.transaction` (`read_only: true`) | 940 ms | the query |
+  | `neon.transaction` (`read_only: false`) | 945 ms | the audit row |
+
+- **What the trace taught me.** Almost all of the 2 seconds is the two `connect` spans, about 0.94 s each, one after the other. The queries themselves are too quick to see.
+  - Every tool call opens two new connections: one for its work, one for the audit row.
+  - Over the hour, `neon.transaction` took between 497 ms and 4.69 s, and the first call of the session took 5.99 s.
+  - The Worker ran in Sydney (`cloudflare.colo: SYD`), next to where ChatGPT's request came from, so every connect crosses the world to Neon.
+  - Two ideas, not done yet:
+    - write the audit row after the answer is sent (`ctx.waitUntil`), so the user does not wait for it;
+    - find out why connecting through Hyperdrive costs this much from Sydney.
+  - I would not have seen any of this from the logs alone.
+
+## Screenshots
+
+| File | What it shows |
+| --- | --- |
+| `claude.png` | claude.ai: "top 5 products by revenue" answered with the sales chart widget |
+| `chatgpt.png` | ChatGPT: "this week's orders" answered with the orders table widget |
+| `ci.png` | CI run 6: the architecture check and the tests in the Workers runtime both green |
+| `evals.png` | the automated eval's tool-choice results (`evals/RESULTS.md`) |
+| `trace.png` | the trace of ChatGPT's `list_orders` call in the Cloudflare dashboard |
+
+The sidebars, chat titles and my name are cropped out.
 
 ## Reflection
 
-_Three lines in my own words: what I learned, what was hard and how I got past it, what I will learn next on my own._
+1. Maine seekha ke MCP tools ki madad se sales data ko securely access, analyze aur manage kar sakte hain.
+2. Mujhe tools aur permissions handle karne mein difficulty hui, lekin testing aur debugging se issues solve kiye.
+3. Aage main MCP security, automated testing aur AI agents ko aur deeply seekhunga.

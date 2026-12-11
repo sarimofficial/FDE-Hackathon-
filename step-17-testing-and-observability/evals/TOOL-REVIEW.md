@@ -42,6 +42,37 @@ These are careful, reasonable first moves, and a person would see the write happ
 **Alternative:** tell the model in `create_order`'s and `submit_draft`'s descriptions that it may call them directly once the user has given every detail, since `create_order` is all-or-nothing and `submit_draft` returns what it saved.
 **Decision:** ______
 
+## 4. `get_company_playbook` answers policy questions it cannot answer (the ChatGPT pass caught this)
+
+**What happened.** Two discount questions in ChatGPT went to the wrong tool (`evals/MANUAL-PASS.md`):
+
+- "How much discount can a salesperson give without approval?" went to `get_company_playbook`.
+- e11 reused that playbook answer.
+
+The playbook has no discount rule, so ChatGPT told the user the rule "is not defined". In fact the company's policy documents say:
+
+- 10% to 15% needs the sales manager's written approval;
+- nothing above 15%, ever.
+
+`search_sales_policy` would have found and cited them. The playbook's "sign-off steps" sound like approvals, and its description never says where discount rules live.
+
+**Proposal (recommended):** two text changes.
+
+- Add one sentence to `get_company_playbook`'s description: "Discount limits, returns, credit terms and other policy rules are not in the playbook: use search_sales_policy for those."
+- Have the tool's text answer say the same when the user's question is about a policy.
+
+Then rerun e11 in ChatGPT.
+
+**Decision:** ______
+
+## 5. "What's new since this morning" goes to `list_orders`, not `list_recent_events`
+
+**What happened.** For e24, ChatGPT called `list_orders`. The orders it showed were right, but it could not say when today each one arrived. `list_recent_events` carries that time.
+
+**Proposal:** one sentence in `list_orders`' description: "For what is new or what happened since a time, use list_recent_events."
+
+**Decision:** ______
+
 ## Checked and fine
 
 - `get_company_settings` (currency, fiscal year, large-order threshold) and `get_company_playbook` (sales target, product terms, sign-off steps) sound alike but were never confused (e16, e27 pass).
