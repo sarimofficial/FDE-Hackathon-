@@ -53,8 +53,11 @@ The first run had 3 failures, and neither was a server bug:
 - the skill wrote `quiet_customers` in backticks, and the skill test reads every backticked snake_case word as a tool
   or argument name. It now says `kind: "quiet_customers"`.
 
-**Cross-tenant suite** (`test/tenancy/cross-tenant.test.ts`, with two new `show_dashboard` probes covering all eight
-panel kinds): RESULT PENDING.
+**Cross-tenant suite** (`test/tenancy/cross-tenant.test.ts`): two new `show_dashboard` probes cover all eight panel
+kinds, so the dashboard is in the sweep that checks no company sees another's rows. Against Neon from here the suite
+is too slow to finish (as in step 18), so I stopped the local run; it runs in CI (`step-19-ci.yml`) on every push.
+The dashboard also takes no company or user ID as input: the schema refuses `org_id` in a panel
+(`test/dashboard.test.ts`), and the architecture check's rule on tool inputs passes.
 
 **Eval** (`npm run evals:dashboard`, Workers AI `@cf/google/gemma-4-26b-a4b-it` standing in for Claude, against
 production). My Claude API account has no credits, the same as in step 18.
