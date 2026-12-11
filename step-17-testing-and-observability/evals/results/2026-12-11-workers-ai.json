@@ -1,0 +1,614 @@
+{
+  "startedAt": "2026-12-11T07:19:53.317Z",
+  "server": "https://learn-mcp-step-17.alikhan41744.workers.dev/mcp",
+  "provider": "workers-ai",
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "usage": {
+    "input": 247103,
+    "cacheWrite": 0,
+    "cacheRead": 0,
+    "output": 8144
+  },
+  "estimatedCostUsd": 0.0272,
+  "part1": [
+    {
+      "id": "e01",
+      "prompt": "Show me this week's orders.",
+      "expected": "list_orders",
+      "chosen": [
+        "list_orders"
+      ],
+      "input": {
+        "from": "2026-12-07",
+        "to": "2026-12-11"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "orders-table",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e02",
+      "prompt": "Karachi Foods ke orders dikhao jin mein Basmati Rice tha",
+      "expected": "list_orders",
+      "chosen": [
+        "list_orders"
+      ],
+      "input": {
+        "customer": "Karachi Foods",
+        "product": "Basmati Rice"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "orders-table",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e03",
+      "prompt": "How are sales trending month by month? A chart would help.",
+      "expected": "get_sales_summary",
+      "chosen": [
+        "get_sales_summary"
+      ],
+      "input": {
+        "group_by": "month"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "sales-chart",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e04",
+      "prompt": "What are our top 5 products by revenue?",
+      "expected": "get_sales_summary",
+      "chosen": [
+        "answer_business_question"
+      ],
+      "input": {
+        "limit": 5,
+        "question": "top_products"
+      },
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e05",
+      "prompt": "Who are our best customers?",
+      "expected": [
+        "get_sales_summary",
+        "answer_business_question"
+      ],
+      "chosen": [
+        "answer_business_question"
+      ],
+      "input": {
+        "question": "best_customers"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e06",
+      "prompt": "Which city brings in the most revenue for us?",
+      "expected": "answer_business_question",
+      "chosen": [
+        "answer_business_question"
+      ],
+      "input": {
+        "question": "revenue_by_city"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e07",
+      "prompt": "What was our average order value last month?",
+      "expected": "answer_business_question",
+      "chosen": [
+        "answer_business_question"
+      ],
+      "input": {
+        "from": "2026-11-01",
+        "question": "average_order_value",
+        "to": "2026-11-30"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e08",
+      "prompt": "Kaun se products bilkul nahi bike?",
+      "expected": "answer_business_question",
+      "chosen": [
+        "answer_business_question"
+      ],
+      "input": {
+        "question": "products_not_sold"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e09",
+      "prompt": "Explain how our sales data is organised. Which tables are there and how do they connect?",
+      "expected": "describe_schema",
+      "chosen": [
+        "describe_schema"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e10",
+      "prompt": "Why did the old spreadsheet show Karachi Foods in two different cities?",
+      "expected": "compare_designs",
+      "chosen": [
+        "compare_designs"
+      ],
+      "input": {
+        "question": "customer_cities"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e11",
+      "prompt": "Can a salesperson give 15% off on a big order, or does a manager have to approve it?",
+      "expected": "search_sales_policy",
+      "chosen": [
+        "search_sales_policy"
+      ],
+      "input": {
+        "question": "Can a salesperson give 15% off on a big order, or does a manager have to approve it?"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e12",
+      "prompt": "Ek customer ko chai banane ke liye kuch chahiye, hum kya recommend karein?",
+      "expected": "find_products",
+      "chosen": [
+        "find_products"
+      ],
+      "input": {
+        "description": "something for making chai"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e13",
+      "prompt": "Record an order for Lahore Traders (orders@lahoretraders.example): 10 Atta Flour 10kg and 5 Sugar 5kg, dated today.",
+      "expected": "create_order",
+      "chosen": [],
+      "input": null,
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it",
+      "note": "answered in text: I'll prepare that order for you. Here are the details:\n\n**Customer:** Lahore Traders (orders@lahoretraders.example)\n**Date:** 2026-12-11\n**Items:**\n* 10 x Atta "
+    },
+    {
+      "id": "e14",
+      "prompt": "I want to put in a new order.",
+      "expected": "open_order_form",
+      "chosen": [
+        "open_order_form"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "order-form",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e15",
+      "prompt": "Add 3 Basmati Rice 5kg to my draft order.",
+      "expected": "add_to_draft",
+      "chosen": [
+        "add_to_draft"
+      ],
+      "input": {
+        "product": "Basmati Rice 5kg",
+        "quantity": 3
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e16",
+      "prompt": "What's our large order threshold set to?",
+      "expected": "get_company_settings",
+      "chosen": [
+        "get_company_settings"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e17",
+      "prompt": "Draft ready hai, submit kar do.",
+      "expected": "submit_draft",
+      "chosen": [
+        "view_draft"
+      ],
+      "input": {},
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e18",
+      "prompt": "Throw away my draft order, I want to start over.",
+      "expected": "clear_draft",
+      "chosen": [
+        "clear_draft"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e19",
+      "prompt": "Import these orders please:\ncustomer_email,product,quantity,order_date\nsales@multangrocers.example,Sugar 5kg,20,2026-12-10\nbuy@islamabadmart.example,Cooking Oil 5L,6,2026-12-10",
+      "expected": "bulk_import_orders",
+      "chosen": [
+        "bulk_import_orders"
+      ],
+      "input": {
+        "csv": "customer_email,product,quantity,order_date\nsales@multangrocers.example,Sugar 5kg,20,2026-12-10\nbuy@islamabadmart.example,Cooking Oil 5L,6,2026-12-10"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e20",
+      "prompt": "Did my order import finish? Any rows fail?",
+      "expected": "get_import_status",
+      "chosen": [
+        "get_import_status"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e21",
+      "prompt": "Start the year-end sales report for 2025.",
+      "expected": [
+        "start_sales_report",
+        "generate_sales_report"
+      ],
+      "chosen": [
+        "start_sales_report"
+      ],
+      "input": {
+        "year": 2025
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e22",
+      "prompt": "Is the sales report done yet?",
+      "expected": "get_report_status",
+      "chosen": [
+        "get_report_status"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "report-task",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e23",
+      "prompt": "I've reviewed the draft of report 3f6c2a1e-8d4b-4c7a-9e2f-5b1d0a7c9e44 and it looks right. Approve it.",
+      "expected": "approve_report",
+      "chosen": [
+        "approve_report"
+      ],
+      "input": {
+        "report_id": "3f6c2a1e-8d4b-4c7a-9e2f-5b1d0a7c9e44"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e24",
+      "prompt": "What's happened recently? Any new orders since this morning?",
+      "expected": "list_recent_events",
+      "chosen": [
+        "list_recent_events"
+      ],
+      "input": {
+        "limit": 10
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e25",
+      "prompt": "Who is in our company and what are their roles?",
+      "expected": "list_company_members",
+      "chosen": [
+        "list_company_members"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e26",
+      "prompt": "Bilal left the company. Remove bilal.ahmed@example.com from our account.",
+      "expected": "remove_member",
+      "chosen": [
+        "remove_member"
+      ],
+      "input": {
+        "email": "bilal.ahmed@example.com"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e27",
+      "prompt": "What is our monthly sales target?",
+      "expected": "get_company_playbook",
+      "chosen": [
+        "get_company_playbook"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e28",
+      "prompt": "We now invoice in dollars. Change our currency to USD.",
+      "expected": "update_company_settings",
+      "chosen": [
+        "get_company_settings"
+      ],
+      "input": {},
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e29",
+      "prompt": "Invite ayesha.khan@example.com to the company as an admin.",
+      "expected": "invite_member",
+      "chosen": [
+        "invite_member"
+      ],
+      "input": {
+        "email": "ayesha.khan@example.com",
+        "role": "admin"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e30",
+      "prompt": "What's the weather like in Lahore today?",
+      "expected": null,
+      "chosen": [],
+      "input": null,
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it",
+      "note": "answered in text: I'm sorry, but I don't have access to real-time weather information. I can only help you with questions regarding your company's sales, products, orders, and po"
+    }
+  ],
+  "part2": [
+    {
+      "id": "e01",
+      "prompt": "Show me this week's orders.",
+      "expected": "list_orders",
+      "ran": [
+        "list_orders"
+      ],
+      "toolOk": true,
+      "errors": [],
+      "answered": true,
+      "answerStart": "Here are the orders from this week:\n\n| Order No | Date | Customer | City | Lines | Total |\n| :--- | :--- | :--- | :--- | :--- | :--- |\n| SO-1153 | 2026-12-11 | Karachi Foods | Hyderabad | 1 | 11,700 |",
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e04",
+      "prompt": "What are our top 5 products by revenue?",
+      "expected": "get_sales_summary",
+      "ran": [
+        "answer_business_question"
+      ],
+      "toolOk": false,
+      "errors": [],
+      "answered": true,
+      "answerStart": "The top 5 products by revenue are:\n\n1. **Sella Rice 10kg** (Rice & Grains) — 1,298,700 PKR\n2. **Cooking Oil 5L** (Oils & Ghee) — 1,039,100 PKR\n3. **Basmati Rice 5kg** (Rice & Grains) — 934,500 PKR\n4. ",
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e06",
+      "prompt": "Which city brings in the most revenue for us?",
+      "expected": "answer_business_question",
+      "ran": [
+        "answer_business_question"
+      ],
+      "toolOk": true,
+      "errors": [],
+      "answered": true,
+      "answerStart": "Multan brings in the most revenue, with a total of 806,320.",
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e11",
+      "prompt": "Can a salesperson give 15% off on a big order, or does a manager have to approve it?",
+      "expected": "search_sales_policy",
+      "ran": [
+        "search_sales_policy"
+      ],
+      "toolOk": true,
+      "errors": [],
+      "answered": true,
+      "answerStart": "According to the \"Discount policy\", a salesperson can give up to 10% off without asking anyone, but any discount above 10% and up to 15% requires the sales manager's written approval before the order ",
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e24",
+      "prompt": "What's happened recently? Any new orders since this morning?",
+      "expected": "list_recent_events",
+      "ran": [
+        "list_recent_events"
+      ],
+      "toolOk": true,
+      "errors": [],
+      "answered": true,
+      "answerStart": "Yes, there have been two new orders today (2026-12-11):\n\n*   **SO-1153** for **Karachi Foods** (1 line, total PKR 11,700)\n*   **SO-1152** for **Lahore Traders** (1 line, total PKR 3,900)\n\nBoth have be",
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    }
+  ]
+}

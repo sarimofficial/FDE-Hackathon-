@@ -1,0 +1,83 @@
+# Step 17: the step's tests and its architecture check, on every push that touches the step.
+#
+# The tests run in the Workers runtime (Cloudflare's Vitest plugin) against a real Postgres: a pgvector
+# container that lives for one run, made ready by scripts/ci-database.mjs. So the run needs no Cloudflare
+# account, no Neon database and no GitHub secret. The cross-tenant suite (test/tenancy/) runs as its own
+# step, so a leak between companies is named in the run's summary, not buried in the full suite.
+name: Step 17 tests
+
+on:
+  push:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17-ci.yml"
+  pull_request:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  architecture:
+    name: Architecture check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    steps:
+      - uses: actions/checkout@v7
+      - name: The rules in ARCHITECTURE.md hold
+        run: bash scripts/check-architecture.sh
+      # Proves the check can fail: a tool file that imports the database driver must break rule 1.
+      # If this ever passes, the check has stopped enforcing the rule.
+      - name: A deliberate driver import must fail the check
+        run: |
+          sed -i '1i import { Client as RawClient } from "pg";' src/server.ts
+          if bash scripts/check-architecture.sh; then
+            echo "The check passed a tool file that imports the database driver, so it does not enforce rule 1."
+            exit 1
+          fi
+          git checkout -- src/server.ts
+
+  tests:
+    name: Tests in the Workers runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      - name: Roles and the Worker's addresses for the CI database
+        run: node scripts/ci-database.mjs
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build the widgets
+        run: npm run build:widgets
+      - name: Cross-tenant suite (test/tenancy)
+        run: npx vitest run test/tenancy
+      - name: Every other test
+        run: npx vitest run --exclude "test/tenancy/**"
