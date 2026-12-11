@@ -221,5 +221,6 @@ costs Stockroom far less than a cent, so the plans cover the running cost with a
 ## Reflection
 
 1. I learned how to manage inventory, check stock levels, and create purchase orders using MCP.
-2. I learned how to identify low-stock products and review purchase orders for approval.
+2. The hardest part was the workers.dev subdomain and the Neon migrations. I created the subdomain from the Cloudflare
+   dashboard, and ran the migrations first, then `db:tenants`.
 3. In the future, I will learn more about inventory automation, supplier management, and stock forecasting.
