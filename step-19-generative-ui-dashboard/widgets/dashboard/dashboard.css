@@ -1,0 +1,13 @@
+/* The dashboard's layout only; the parts' own look is in widgets/shared/components.css. One column, so a narrow chat
+   column never scrolls the whole widget sideways (a finding of step 18's test pass); the KPI cards wrap. */
+.period { margin: -4px 0 10px; }
+.panels { display: grid; gap: 12px; }
+.panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; min-width: 0; }
+.panel h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.kpis .note { grid-column: 1 / -1; margin: 0; }
+.note.small { font-size: 12px; }
+.status-line { margin: 0; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); margin-right: 4px; }
+.badge.done { color: var(--success); }
+.badge.busy { color: var(--accent); }

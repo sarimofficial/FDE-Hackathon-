@@ -1,0 +1,601 @@
+{
+  "startedAt": "2026-12-11T11:59:09.804Z",
+  "server": "https://learn-mcp-step-19.alikhan41744.workers.dev/mcp",
+  "provider": "workers-ai",
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "usage": {
+    "input": 158085,
+    "cacheWrite": 0,
+    "cacheRead": 0,
+    "output": 10021
+  },
+  "estimatedCostUsd": 0.0188,
+  "part1": [
+    {
+      "id": "d01",
+      "prompt": "Show me last quarter's sales forecast.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-07-01",
+        "panels": [
+          {
+            "kind": "kpis"
+          },
+          {
+            "forecast_months": 3,
+            "kind": "trend"
+          }
+        ],
+        "title": "Q3 2026 Sales and Forecast",
+        "to": "2026-09-30"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d02",
+      "prompt": "How did we do last quarter?",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-07-01",
+        "panels": [
+          {
+            "kind": "kpis"
+          },
+          {
+            "kind": "trend"
+          },
+          {
+            "kind": "ranking",
+            "by": "product"
+          },
+          {
+            "kind": "ranking",
+            "by": "customer"
+          }
+        ],
+        "title": "Q3 2026 Review",
+        "to": "2026-09-30"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d03",
+      "prompt": "Give me a dashboard for November: the headline numbers, the top products and the top customers.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-11-01",
+        "panels": [
+          {
+            "kind": "kpis"
+          },
+          {
+            "by": "product",
+            "kind": "ranking"
+          },
+          {
+            "by": "customer",
+            "kind": "ranking"
+          }
+        ],
+        "title": "November 2026 Dashboard",
+        "to": "2026-11-30"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d04",
+      "prompt": "What needs my attention today?",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "panels": [
+          {
+            "kind": "draft"
+          },
+          {
+            "kind": "imports"
+          },
+          {
+            "kind": "reports"
+          },
+          {
+            "kind": "quiet_customers"
+          }
+        ],
+        "title": "What needs my attention today?"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d05",
+      "prompt": "Pichle 3 mahine ka overview dikhao, aur agle 2 mahine ka andaza bhi.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-09-01",
+        "panels": [
+          {
+            "kind": "kpis"
+          },
+          {
+            "forecast_months": 2,
+            "kind": "trend"
+          },
+          {
+            "by": "product",
+            "kind": "ranking"
+          },
+          {
+            "by": "customer",
+            "kind": "ranking"
+          }
+        ],
+        "title": "Pichle 3 Mahine ka Overview aur Forecast",
+        "to": "2026-11-30"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d06",
+      "prompt": "Which customers have gone quiet? Show them next to our best customers this year.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-01-01",
+        "panels": [
+          {
+            "kind": "quiet_customers",
+            "limit": 10
+          },
+          {
+            "by": "customer",
+            "kind": "ranking",
+            "limit": 10
+          }
+        ],
+        "title": "Quiet vs. Best Customers (2026)",
+        "to": "2026-12-11"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d07",
+      "prompt": "Compare our cities and product categories by revenue for 2026 so far.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-01-01",
+        "panels": [
+          {
+            "by": "city",
+            "kind": "ranking",
+            "limit": 10
+          },
+          {
+            "by": "category",
+            "kind": "ranking",
+            "limit": 10
+          }
+        ],
+        "title": "2026 Revenue: Cities vs Categories",
+        "to": "2026-12-11"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d08",
+      "prompt": "Board meeting tomorrow. I need one screen with revenue, orders, average order and the monthly trend for this year.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-01-01",
+        "panels": [
+          {
+            "kind": "kpis"
+          },
+          {
+            "kind": "trend"
+          }
+        ],
+        "title": "2026 Sales Review",
+        "to": "2026-12-31"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d09",
+      "prompt": "Mera draft order, meri aakhri import aur meri sales report kahan tak pohanchi? Sab ek jagah dikhao.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "panels": [
+          {
+            "kind": "draft"
+          },
+          {
+            "kind": "imports"
+          },
+          {
+            "kind": "reports"
+          }
+        ],
+        "title": "My Order Status Dashboard"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d10",
+      "prompt": "Is revenue going up or down compared with the 90 days before? Show me the numbers and the latest orders.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "panels": [
+          {
+            "kind": "kpis"
+          },
+          {
+            "kind": "trend"
+          },
+          {
+            "kind": "orders"
+          }
+        ],
+        "title": "Revenue Trend and Latest Orders"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d11",
+      "prompt": "Do a monthly sales review for November.",
+      "expected": [
+        "show_dashboard",
+        "get_sales_summary"
+      ],
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-11-01",
+        "panels": [
+          {
+            "kind": "kpis"
+          },
+          {
+            "kind": "trend"
+          },
+          {
+            "by": "product",
+            "kind": "ranking",
+            "limit": 5
+          },
+          {
+            "kind": "orders",
+            "limit": 5
+          }
+        ],
+        "title": "November 2026 Sales Review",
+        "to": "2026-11-30"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d12",
+      "prompt": "Where should my sales team focus next month? Show me what the data says.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "panels": [
+          {
+            "kind": "kpis"
+          },
+          {
+            "forecast_months": 1,
+            "kind": "trend"
+          },
+          {
+            "by": "category",
+            "kind": "ranking",
+            "limit": 5
+          },
+          {
+            "by": "customer",
+            "kind": "ranking",
+            "limit": 5
+          },
+          {
+            "kind": "quiet_customers",
+            "limit": 10
+          }
+        ],
+        "title": "Sales Performance & Strategic Focus"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d13",
+      "prompt": "Q2 2026 ka poora dashboard banao: numbers, trend, top 5 products.",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-04-01",
+        "panels": [
+          {
+            "kind": "kpis"
+          },
+          {
+            "kind": "trend"
+          },
+          {
+            "by": "product",
+            "kind": "ranking",
+            "limit": 5
+          }
+        ],
+        "title": "Q2 2026 Dashboard",
+        "to": "2026-06-30"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d14",
+      "prompt": "How are the top 10 customers and top 10 products doing in the last six months?",
+      "expected": "show_dashboard",
+      "chosen": [
+        "show_dashboard"
+      ],
+      "input": {
+        "from": "2026-06-11",
+        "panels": [
+          {
+            "by": "product",
+            "kind": "ranking",
+            "limit": 10
+          },
+          {
+            "by": "customer",
+            "kind": "ranking",
+            "limit": 10
+          }
+        ],
+        "title": "Top 10 Products and Customers (Last 6 Months)",
+        "to": "2026-12-11"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d15",
+      "prompt": "Show me a chart of revenue by month.",
+      "expected": [
+        "get_sales_summary",
+        "show_dashboard"
+      ],
+      "chosen": [
+        "get_sales_summary"
+      ],
+      "input": {
+        "group_by": "month"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "sales-chart",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d16",
+      "prompt": "List all of Karachi Foods' orders from October.",
+      "expected": "list_orders",
+      "chosen": [
+        "list_orders"
+      ],
+      "input": {
+        "customer": "Karachi Foods",
+        "from": "2026-10-01",
+        "to": "2026-10-31"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "orders-table",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d17",
+      "prompt": "I want to enter a new order.",
+      "expected": "open_order_form",
+      "chosen": [
+        "open_order_form"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "order-form",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d18",
+      "prompt": "What was our average order value in November? Just the number.",
+      "expected": [
+        "answer_business_question",
+        "show_dashboard"
+      ],
+      "chosen": [
+        "answer_business_question"
+      ],
+      "input": {
+        "from": "2026-11-01",
+        "question": "average_order_value",
+        "to": "2026-11-30"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d19",
+      "prompt": "Start the 2026 year-end sales report.",
+      "expected": [
+        "start_sales_report",
+        "generate_sales_report"
+      ],
+      "chosen": [
+        "start_sales_report"
+      ],
+      "input": {
+        "year": 2026
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "d20",
+      "prompt": "Top 5 products by revenue, nothing else.",
+      "expected": [
+        "get_sales_summary",
+        "answer_business_question"
+      ],
+      "chosen": [
+        "answer_business_question"
+      ],
+      "input": {
+        "limit": 5,
+        "question": "top_products"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    }
+  ],
+  "part2": []
+}

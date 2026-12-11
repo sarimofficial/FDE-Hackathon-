@@ -1,0 +1,207 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Step 18 set up three environments in one file; step 19 runs two of them (ENVIRONMENTS.md).
+  //   - development (this top level): only ever runs on your computer, with `npm run dev` and `npm test`.
+  //     Its KV, D1 and queues are Wrangler's local simulations, and Hyperdrive points at the development
+  //     branch of the "FDE Hackathon" Neon project through .env.dev. Its IDs are not real, so a deploy
+  //     without --env fails instead of reaching production by accident.
+  //   - staging (env.staging): NOT provisioned in step 19. The free plan allows 10 Hyperdrive configs per
+  //     account and steps 16 to 18 use 8, so staging's two would not fit beside production's two. The section
+  //     stays so the release process of step 18 can be switched on later; its IDs are placeholders, so
+  //     `npm run deploy:staging` fails instead of reaching anything.
+  //   - production (env.production): learn-mcp-step-19, the server customers connect to. Its own D1, KV,
+  //     queues, Workflow, Hyperdrive configs and Neon branch (production, in the "FDE Hackathon" project).
+  // Bindings and vars are not inherited by an environment (Wrangler's "non-inheritable keys"), so each
+  // environment lists all of them. test/environments.test.ts checks that staging and production share
+  // none of them.
+  "name": "learn-mcp-step-19-dev",
+  "main": "src/index.ts",
+  // The newest date the pinned Workers runtime accepts (step created 2026-12-11 UTC,
+  // but workerd 1.20261129.1 stops at 2026-12-06). No nodejs_compat flag: Node.js
+  // compatibility is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-06",
+  // Step 17: Workers Logs keeps every console line (the tool_call JSON lines are searchable by field), and
+  // traces record each request with Cloudflare's own spans (D1, KV, Durable Objects, Queues, fetch) plus ours
+  // from src/observability.ts (tool, neon.transaction, queue.send, queue.consume, workflow.create).
+  // Every request is sampled (rate 1): this server gets little traffic. A busy one would lower the trace rate.
+  // Inherited by staging and production.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  // The widgets (step 09) and skills (step 10) are imported as text and ship inside the Worker.
+  // Wrangler matches a glob against the import's path relative to src/ ("../skills/..."), so "**/*.md".
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.html", "**/*.md"],
+      "fallthrough": true
+    }
+  ],
+  // Step 15: every 10 minutes the scheduled() handler re-publishes events that were committed to the outbox
+  // but never reached the queue (src/events/publish.ts). Inherited: each environment sweeps its own outbox.
+  "triggers": {
+    "crons": ["*/10 * * * *"]
+  },
+  // Durable Object classes (steps 11 and 15). A Durable Object belongs to its Worker, so staging's and
+  // production's objects are separate even though the class names are the same. Inherited.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["UserState"] },
+    { "tag": "v2", "new_sqlite_classes": ["CompanyEvents"] }
+  ],
+  //
+  // ---------- development (local only) ----------
+  //
+  "vars": {
+    "BETTER_AUTH_URL": "http://localhost:8787",
+    "ENVIRONMENT": "development"
+  },
+  // Which version of the Worker is running (its ID and upload time), for the tool_call log line.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "kv_namespaces": [{ "binding": "CACHE", "id": "local-development-cache" }],
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-19-dev-auth",
+      "database_id": "local-development-only",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "local-development-sales" },
+    { "binding": "HYPERDRIVE_ENTERPRISE", "id": "local-development-enterprise" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "USER_STATE", "class_name": "UserState" },
+      { "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+    ]
+  },
+  // Steps 12 and 15. A queue has one consumer, so every environment has its own queues: the code tells
+  // them apart by the end of the name (-order-imports, -order-imports-dlq, -events), not the prefix.
+  "queues": {
+    "producers": [
+      { "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-19-dev-order-imports" },
+      { "binding": "EVENTS", "queue": "learn-mcp-step-19-dev-events" }
+    ],
+    "consumers": [
+      { "queue": "learn-mcp-step-19-dev-events", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 4, "retry_delay": 10, "max_concurrency": 2 },
+      { "queue": "learn-mcp-step-19-dev-order-imports", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3, "retry_delay": 10, "dead_letter_queue": "learn-mcp-step-19-dev-order-imports-dlq", "max_concurrency": 2 },
+      { "queue": "learn-mcp-step-19-dev-order-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 5, "retry_delay": 30 }
+    ]
+  },
+  "workflows": [{ "name": "learn-mcp-step-19-dev-sales-report", "binding": "SALES_REPORT", "class_name": "GenerateSalesReport" }],
+  // Secrets: .dev.vars locally, `wrangler secret put <NAME> --env <environment>` for each deployed one.
+  // Each environment has its own values, so a staging secret never opens production.
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET", "CONFIRMATION_KEY"]
+  },
+  "env": {
+    //
+    // ---------- staging ----------
+    //
+    "staging": {
+      "name": "learn-mcp-step-19-staging",
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-19-staging.alikhan41744.workers.dev",
+        "ENVIRONMENT": "staging"
+      },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "kv_namespaces": [{ "binding": "CACHE", "id": "staging-not-provisioned-in-step-19" }],
+      "ai": { "binding": "AI" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "learn-mcp-step-19-staging-auth",
+          "database_id": "staging-not-provisioned-in-step-19",
+          "migrations_dir": "migrations"
+        }
+      ],
+      // Not provisioned in step 19 (ENVIRONMENTS.md): would be a staging branch, through scripts/hyperdrive.mjs --env staging (query caching off).
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE", "id": "staging-not-provisioned-in-step-19" },
+        { "binding": "HYPERDRIVE_ENTERPRISE", "id": "staging-not-provisioned-in-step-19" }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "USER_STATE", "class_name": "UserState" },
+          { "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+        ]
+      },
+      "queues": {
+        "producers": [
+          { "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-19-staging-order-imports" },
+          { "binding": "EVENTS", "queue": "learn-mcp-step-19-staging-events" }
+        ],
+        "consumers": [
+          { "queue": "learn-mcp-step-19-staging-events", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 4, "retry_delay": 10, "max_concurrency": 2 },
+          { "queue": "learn-mcp-step-19-staging-order-imports", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3, "retry_delay": 10, "dead_letter_queue": "learn-mcp-step-19-staging-order-imports-dlq", "max_concurrency": 2 },
+          { "queue": "learn-mcp-step-19-staging-order-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 5, "retry_delay": 30 }
+        ]
+      },
+      "workflows": [{ "name": "learn-mcp-step-19-staging-sales-report", "binding": "SALES_REPORT", "class_name": "GenerateSalesReport" }],
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET", "CONFIRMATION_KEY"]
+      }
+    },
+    //
+    // ---------- production ----------
+    //
+    "production": {
+      "name": "learn-mcp-step-19",
+      // No custom domain: I do not own one on this Cloudflare account. With one, this would add
+      //   "routes": [{ "pattern": "mcp.example.com", "custom_domain": true }]
+      // and BETTER_AUTH_URL would become https://mcp.example.com (ENVIRONMENTS.md, "Custom domain").
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-19.alikhan41744.workers.dev",
+        "ENVIRONMENT": "production"
+      },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "kv_namespaces": [{ "binding": "CACHE", "id": "9bd8d24b4dac4fd1b4e3189e565544a3" }],
+      "ai": { "binding": "AI" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "learn-mcp-step-19-auth",
+          "database_id": "37b350a7-fe6a-4df2-8e7c-764889433513",
+          "migrations_dir": "migrations"
+        }
+      ],
+      // Neon branch production of the "FDE Hackathon" project, through scripts/hyperdrive.mjs --env production (query caching off).
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE", "id": "df391526fa0e4df1a43f4984c05feb0c" },
+        { "binding": "HYPERDRIVE_ENTERPRISE", "id": "28e03196fdb949f790180572f1640773" }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "USER_STATE", "class_name": "UserState" },
+          { "name": "COMPANY_EVENTS", "class_name": "CompanyEvents" }
+        ]
+      },
+      "queues": {
+        "producers": [
+          { "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-19-order-imports" },
+          { "binding": "EVENTS", "queue": "learn-mcp-step-19-events" }
+        ],
+        "consumers": [
+          { "queue": "learn-mcp-step-19-events", "max_batch_size": 10, "max_batch_timeout": 2, "max_retries": 4, "retry_delay": 10, "max_concurrency": 2 },
+          { "queue": "learn-mcp-step-19-order-imports", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3, "retry_delay": 10, "dead_letter_queue": "learn-mcp-step-19-order-imports-dlq", "max_concurrency": 2 },
+          { "queue": "learn-mcp-step-19-order-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 5, "retry_delay": 30 }
+        ]
+      },
+      "workflows": [{ "name": "learn-mcp-step-19-sales-report", "binding": "SALES_REPORT", "class_name": "GenerateSalesReport" }],
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET", "CONFIRMATION_KEY"]
+      }
+    }
+  }
+}
