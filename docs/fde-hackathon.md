@@ -24,10 +24,14 @@ Zia Khan and his team are forming teams of Pakistan's most talented AI developer
 
 Complete **[Build and Sell MCP Apps: The CCDV-F Bootcamp Part I](../README.md)**, the hands-on companion to **[The AI Agent Factory](https://agentfactory.panaversity.org/)** book.
 
+Not sure what a Forward Deployed Engineer does? Read **[How to Become a Forward Deployed Engineer](becoming-an-fde.md)**, adapted with permission from Muhammad Usman Akbar's seminar.
+
 - ✅ Build a real, remote MCP server for Stockroom, a practice client, across 21 hands-on steps
 - ✅ Add secure sign-in, a production database and multi-tenancy
 - ✅ Ship interactive MCP Apps that work inside Claude and ChatGPT
 - ✅ Finish with a tested, deployed MCP app and a commercial proposal
+
+The bootcamp's exam-preparation steps 22 to 24 are optional for the hackathon and aren't judged.
 
 You write the code yourself, with Claude as your coding partner. There is no solution code to copy. Your fork is your proof.
 
