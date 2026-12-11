@@ -448,13 +448,19 @@ describe("events/subscribe and events/unsubscribe", () => {
       "https://six.example.com/in", // one of its addresses is private
       "not a url",
     ];
-    for (const url of bad) {
-      const reply = await subscribe(me, url);
+    // Step 16: events/subscribe takes a write slot (20 a minute per person), so a second admin, of a second
+    // company on the same fake internet, tries the URLs after the first 20. Otherwise the 21st answer would be
+    // the rate limit (-32000), not the URL check.
+    const c2 = await newCompany();
+    const other = connect(c2, c2.admin, "admin", { internet });
+    for (const [index, url] of bad.entries()) {
+      const reply = await subscribe(index < 20 ? me : other, url);
       expect(reply.error?.code, url).toBe(-32602);
     }
     // Nothing was ever sent to any of them, not even a verification request.
     expect(internet.posted).toEqual([]);
     expect(await companyEventsFor(env.COMPANY_EVENTS, c).active("order.created")).toEqual([]);
+    expect(await companyEventsFor(env.COMPANY_EVENTS, c2).active("order.created")).toEqual([]);
     // The address rules themselves.
     for (const address of ["8.8.8.8", "1.1.1.1", "2606:4700:4700::1111"]) expect(isPrivateAddress(address), address).toBe(false);
     for (const address of ["0.0.0.0", "127.1.2.3", "::", "::ffff:10.0.0.1", "64:ff9b::a9fe:a9fe", "fc00::1", "ff02::1", "224.0.0.1", "garbage"]) {

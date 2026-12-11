@@ -455,12 +455,15 @@ describe("what row-level security does not cover (lesson 19.10)", () => {
   });
 
   it("forces the policy on every table with an org_id, and nobody may TRUNCATE them", async () => {
+    // The owner is checked too, except where it is a superuser (the CI container's postgres): a superuser keeps
+    // every right whatever is revoked, while Neon's owner (neondb_owner) is not one, so there the check holds.
     const tables = await asOwner(async (db) =>
       (
         await db.query<{ t: string; enabled: boolean; forced: boolean; policies: number; truncate: boolean }>(
           `SELECT c.oid::regclass::text AS t, c.relrowsecurity AS enabled, c.relforcerowsecurity AS forced,
                   (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies,
-                  has_table_privilege('stockroom_app', c.oid, 'TRUNCATE') OR has_table_privilege(current_user, c.oid, 'TRUNCATE') AS truncate
+                  has_table_privilege('stockroom_app', c.oid, 'TRUNCATE')
+                    OR (NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AND has_table_privilege(current_user, c.oid, 'TRUNCATE')) AS truncate
            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
            WHERE c.relkind = 'r' AND n.nspname IN ('public', 'staging')
              AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'org_id' AND NOT a.attisdropped)

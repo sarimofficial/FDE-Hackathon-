@@ -248,8 +248,9 @@ describe("compare_designs", () => {
 
   it("shows Karachi Foods' two cities in the sheet and one in 3NF", async () => {
     const text = await differences("customer_cities");
-    expect(text).toContain("Karachi Foods has 2 cities");
-    expect(text).toContain("stores it once: Hyderabad");
+    // Step 16: names that come from the data are quoted, so they read as data, never as instructions.
+    expect(text).toContain("\"Karachi Foods\" has 2 cities");
+    expect(text).toContain("stores it once: \"Hyderabad\"");
   });
 
   it("shows the Drinks typo, the unreadable list rows and the missing revenue", async () => {
