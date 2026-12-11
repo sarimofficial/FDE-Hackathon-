@@ -149,7 +149,8 @@ permission to use it.
 ChatGPT (web) was tested the same day, as a custom MCP server in ChatGPT Plugins with OAuth. It signed in with its
 own Client ID Metadata Document (`https://chatgpt.com/oauth/client.json`), with no client registration step.
 
-> TODO (you): commit `claude.png` and `chatgpt.png` (at least three different screens chosen from intent in each).
+Screenshots: [`claude.png`](claude.png) and [`chatgpt.png`](chatgpt.png), six screens each, chosen by the model from intent
+(stock table, dashboard, reorder form, PO card, the APPROVE confirmation, and the plan or the approved order).
 
 | Screen (prompt) | claude.ai / Claude Desktop | ChatGPT |
 | --- | --- | --- |
