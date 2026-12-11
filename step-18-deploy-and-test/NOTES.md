@@ -41,6 +41,10 @@ The whole suite (about 430 tests) runs one file at a time against Neon from here
 CI against a local Postgres instead; a partial local run passed the first 20 tests of `reports.test.ts` before I stopped it.
 Typecheck and the architecture check pass.
 
+**CI** ([run 48753688836](https://github.com/sarimofficial/FDE-Hackathon-/actions/runs/48753688836), commit `c607eb6`): **green**. The architecture
+check, the typecheck, the cross-tenant suite and every other test passed in the Workers runtime against CI's Postgres.
+The three deploy jobs were skipped, as designed, because the GitHub secrets are not added yet.
+
 **Live cross-tenant suite against staging** (`npm run staging:isolation`, 11 Dec):
 
 ```
@@ -83,11 +87,18 @@ back to 1.0.0 in 6 seconds, then forward again. `wrangler deployments list --env
 
 ## Cross-client test plan
 
-TODO: the results of `TEST-PLAN.md` in claude.ai, Claude Desktop and ChatGPT, against production.
+Run 1 (11 Dec 2026) against production 1.0.1, in claude.ai and ChatGPT: **every row run passed** (connect, orders
+table, sales chart, order form, the draft confirmation and its refusal, and asking for another company's data). The
+row-by-row results, the rows not run yet (Claude Desktop among them) and three follow-ups are in
+[`TEST-PLAN.md`](TEST-PLAN.md#results).
 
 ## Screenshots
 
-TODO: `claude.png` and `chatgpt.png`.
+- [`claude.png`](claude.png): claude.ai, the production server's **orders table** widget (`learn-mcp-step-18 · list_orders`), row B1.
+- [`chatgpt.png`](chatgpt.png): ChatGPT, the same widget from the same server, row B1, including order SO-1154 that the
+  order form placed from claude.ai a few minutes earlier.
+
+The sidebars (chat titles, my name and avatar) are cropped out.
 
 ## Project defence
 
