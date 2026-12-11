@@ -248,10 +248,12 @@ export async function runSalesReport(event: WorkflowEvent<ReportParams>, step: W
         }
         const saved = await pg.query(SAVE_REPORT_SQL, [orgId, reportId, JSON.stringify(report)]);
         if (saved.rowCount === 0) throw new ReportError("The report was stopped before it could be saved.");
-        return null;
+        // true, not null: the engine treats a falsy step result as "no result", so a test could not stand in for it.
+        return true as const;
       }),
     );
-    if (stopped) return { report_id: reportId, outcome: "cancelled", reason: stopped };
+    // A string is why the run stopped. true (or null from a run saved before this change) means go on.
+    if (typeof stopped === "string") return { report_id: reportId, outcome: "cancelled", reason: stopped };
 
     // 5. wait-for-approval. The instance hibernates here. approve_report sends the event; an event
     // sent EARLIER than this point is kept and delivered when the run gets here. A timeout makes
