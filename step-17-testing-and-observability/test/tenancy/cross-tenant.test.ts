@@ -183,7 +183,11 @@ beforeAll(async () => {
 });
 
 // Step 16: bulk_import_orders (like remove_member) first asks the admin to type a word, so nothing is queued.
-const EXPECTED_REFUSALS = new Set(["create_order", "remove_member", "bulk_import_orders"]);
+const EXPECTED_REFUSALS = new Set(["create_order", "remove_member"]);
+// Step 16: these tools ask for a typed confirmation first, so the sweep confirms them and they really run.
+// (Before this, bulk_import_orders stopped at the confirmation, no import ever started, and get_import_status
+// failed with "no imports yet" on a fresh database: the probe proved nothing.)
+const CONFIRMED_PROBES = new Set(["bulk_import_orders"]);
 // Step 13: a report ID of the OTHER company is refused as "no such report", by both tools that take one.
 const REPORT_ID_TOOLS = new Set(["get_report_status", "approve_report"]);
 const isRefusedProbe = (name: string, args: Record<string, unknown>) => EXPECTED_REFUSALS.has(name) || (REPORT_ID_TOOLS.has(name) && "report_id" in args);
@@ -265,9 +269,9 @@ describe("company A (shared) cannot reach company B (dedicated)", () => {
       for (const marker of B_MARKERS) if (refused.text.includes(marker) && !JSON.stringify(forgedArgs).includes(marker)) failures.push(`${name} (forged) showed "${marker}"`);
       // ...and the same call without them really runs, for the caller's own company only.
       const args = withoutForged(forgedArgs);
-      const result = await a.tool(name, args);
+      const result = CONFIRMED_PROBES.has(name) ? await confirmedCall((confirmArgs) => a.tool(name, confirmArgs), args) : await a.tool(name, args);
       // Each probe must really run: a call that failed on its arguments would prove nothing.
-      // Only EXPECTED_REFUSALS are refused: the customer or person is not in the caller's company, or the tool asks for a typed confirmation first.
+      // Only EXPECTED_REFUSALS are refused: the customer or person is not in the caller's company.
       if (Boolean(result.isError) !== isRefusedProbe(name, args)) failures.push(`${name} isError=${result.isError}: ${result.content[0]?.text}`);
       const text = JSON.stringify(result);
       // A marker the caller typed itself (an email echoed in "not a member") is not a leak.
@@ -380,9 +384,9 @@ describe("company B (dedicated) cannot reach company A (shared)", () => {
       if (!refused.refused) failures.push(`${name} accepted forged fields: ${refused.text.slice(0, 200)}`);
       for (const marker of A_MARKERS) if (refused.text.includes(marker) && !JSON.stringify(forgedArgs).includes(marker)) failures.push(`${name} (forged) showed "${marker}"`);
       const args = withoutForged(forgedArgs);
-      const result = await b.tool(name, args);
+      const result = CONFIRMED_PROBES.has(name) ? await confirmedCall((confirmArgs) => b.tool(name, confirmArgs), args) : await b.tool(name, args);
       // Each probe must really run: a call that failed on its arguments would prove nothing.
-      // Only EXPECTED_REFUSALS are refused: the customer or person is not in the caller's company, or the tool asks for a typed confirmation first.
+      // Only EXPECTED_REFUSALS are refused: the customer or person is not in the caller's company.
       if (Boolean(result.isError) !== isRefusedProbe(name, args)) failures.push(`${name} isError=${result.isError}: ${result.content[0]?.text}`);
       const text = JSON.stringify(result);
       // A marker the caller typed itself (an email echoed in "not a member") is not a leak.

@@ -80,4 +80,6 @@ jobs:
       - name: Cross-tenant suite (test/tenancy)
         run: npx vitest run test/tenancy
       - name: Every other test
+        # Runs even when the cross-tenant suite failed, so one CI run shows every failure.
+        if: ${{ !cancelled() }}
         run: npx vitest run --exclude "test/tenancy/**"
