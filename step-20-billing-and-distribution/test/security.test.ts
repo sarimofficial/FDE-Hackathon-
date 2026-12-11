@@ -259,9 +259,17 @@ describe("risk 4: /mcp with real signed tokens (requireMcpAuth, the claim check 
   it("lets a good token through, and the issuer is this server's Better Auth", async () => {
     const admin = await person(await addCompany(), "admin");
     expect((await auth.$context).baseURL).toBe(`${BASE}/api/auth`);
-    const response = await post(await tokenFor(admin));
+    // Step 20: every tool call first checks the company's plan in Neon, and the Worker's Hyperdrive points nowhere in
+    // these tests, so the token is proved with tools/list, which reaches the server without a plan check.
+    const response = await exports.default.fetch(
+      new Request(`${BASE}/mcp`, {
+        method: "POST",
+        headers: { host: new URL(BASE).host, authorization: `Bearer ${await tokenFor(admin)}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      }),
+    );
     expect(response.status, await response.clone().text()).toBe(200);
-    expect(await response.text()).toContain("This connection works for");
+    expect(await response.text()).toContain("list_my_companies");
   });
 
   it.each([

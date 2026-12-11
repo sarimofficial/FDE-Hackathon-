@@ -80,6 +80,9 @@ const TABLES = [
   "public.sales_reports",
   "public.events",
   "public.audit_log",
+  "public.company_plan", // step 20: billing (db/migrations/0017_billing.sql)
+  "public.checkout_sessions",
+  "public.billing_events",
   "staging.flat_sales",
   "staging.sales_1nf",
   "staging.orders_2nf",
@@ -480,7 +483,28 @@ describe("what row-level security does not cover (lesson 19.10)", () => {
         )
       ).rows,
     );
-    expect(tables).toHaveLength(TABLES.length);
-    for (const table of tables) expect(table, table.t).toMatchObject({ enabled: true, forced: true, policies: 1, truncate: false });
+    // Tables outside the public schema show with their schema; public ones as public.x or x, depending on search_path.
+    expect(tables.map((table) => (table.t.includes(".") ? table.t : `public.${table.t}`)).sort()).toEqual([...TABLES].sort());
+    for (const table of tables) expect(table, table.t).toMatchObject({ enabled: true, forced: true, truncate: false });
+  });
+
+  it("every one has the company policy for every command, and any other policy only reads", async () => {
+    const policies = await asOwner(async (db) =>
+      (
+        await db.query<{ table: string; name: string; cmd: string; qual: string | null; check: string | null }>(
+          `SELECT schemaname || '.' || tablename AS table, policyname AS name, cmd, qual, with_check AS check
+           FROM pg_policies WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1, 2`,
+        )
+      ).rows,
+    );
+    for (const table of TABLES) {
+      const own = policies.filter((policy) => policy.table === table);
+      const company = own.find((policy) => policy.name === "company_rows");
+      expect(company, table).toMatchObject({ cmd: "ALL" });
+      expect(company!.qual, table).toMatch(/org_id = current_setting\('app\.tenant_id'(::text)?, true\)/);
+      expect(company!.check, table).toMatch(/org_id = current_setting\('app\.tenant_id'(::text)?, true\)/);
+      // Step 20: the two Stripe lookups (db/migrations/0017_billing.sql) may only read one row; nothing else may write.
+      for (const other of own.filter((policy) => policy.name !== "company_rows")) expect(other.cmd, `${table} ${other.name}`).toBe("SELECT");
+    }
   });
 });

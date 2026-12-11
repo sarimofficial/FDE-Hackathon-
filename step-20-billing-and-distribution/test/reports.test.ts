@@ -1230,7 +1230,8 @@ describe("tool, run and approval together", () => {
 // and ending the wait when the timeout passes. The database steps are given their results here (the Worker's
 // Hyperdrive bindings point nowhere in tests), so they prove the plumbing, not the SQL.
 describe("the Workflows engine", () => {
-  const MOCKED = { begin: { stop: null, max_order_id: 0, pages: 0 }, "save-report": true, publish: { outcome: "published" }, "mark-expired": true };
+  // Step 20: save-report returns why the run stopped (a removed starter, an ended plan), or null to go on to the wait.
+  const MOCKED = { begin: { stop: null, max_order_id: 0, pages: 0 }, "save-report": null, publish: { outcome: "published" }, "mark-expired": true };
 
   async function startRun() {
     const reportId = crypto.randomUUID();

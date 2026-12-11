@@ -98,7 +98,7 @@ const sum = (rows: Record<string, Cell>[], column: string) => rows.reduce((total
 describe("sales tools", () => {
   const demo = as(salesCaller(DEMO));
 
-  it("lists thirty tools, each with the right annotations", async () => {
+  it("lists thirty-two tools, each with the right annotations", async () => {
     type Annotations = { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean };
     const list = await demo.rpc<{ tools: { name: string; annotations?: Annotations }[] }>("tools/list", {});
     const tools = list.result!.tools;
@@ -137,6 +137,8 @@ describe("sales tools", () => {
       approve_report: [false, false, true], // step 13: publishes a report once; approving again changes nothing more
     };
     expected.list_recent_events = [true, false, true]; // step 15: the fallback for clients without Events; reads the outbox
+    expected.get_my_plan = [true, false, true]; // step 20: reads the company's plan and usage
+    expected.upgrade_plan = [false, false, true]; // step 20: returns a checkout link; asking again returns a link again
     expect(tools.map((tool) => tool.name).sort()).toEqual(Object.keys(expected).sort());
     for (const tool of tools) {
       const { readOnlyHint, destructiveHint, idempotentHint } = tool.annotations ?? {};

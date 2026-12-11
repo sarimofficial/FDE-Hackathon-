@@ -59,9 +59,13 @@ describe("the environments in wrangler.jsonc", () => {
     expect(bindings(config)).toEqual(bindings(development));
   });
 
-  it.each(Object.entries(DEPLOYED))("%s has a real ID for every resource, never a placeholder", (_name, config) => {
+  it.each(Object.entries(DEPLOYED))("%s has a real ID for every resource, or (staging only) the documented not-provisioned marker", (name, config) => {
     const ids = [...config.kv_namespaces.map((kv) => kv.id), ...config.d1_databases.map((d1) => d1.database_id), ...config.hyperdrive.map((h) => h.id)];
-    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{32}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    // Step 19 never provisioned staging (ENVIRONMENTS.md says so), so its IDs carry one named marker that makes
+    // `deploy:staging` fail loudly. Production must always have real IDs.
+    const realId = /^[0-9a-f]{32}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    const allowed = name === "staging" ? new RegExp(`${realId.source}|^staging-not-provisioned-in-step-19$`) : realId;
+    for (const id of ids) expect(id).toMatch(allowed);
   });
 
   it("each environment names itself, and only production is called production", () => {
