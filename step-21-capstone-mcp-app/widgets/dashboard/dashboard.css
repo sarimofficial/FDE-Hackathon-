@@ -1,0 +1,9 @@
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px; }
+h2 { font-size: 13px; margin: 0 0 6px; font-weight: 600; color: var(--muted); }
+section { margin-bottom: 12px; }
+.section-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.periods { display: flex; gap: 6px; }
+.chip { padding: 3px 10px; border-radius: 999px; font-size: 13px; }
+.chip.active { border-color: var(--accent); color: var(--accent); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.reorder { margin-top: 8px; }

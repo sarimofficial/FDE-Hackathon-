@@ -1,0 +1,31 @@
+{
+  "about": "Stockroom Inventory evals: 25 realistic prompts from the staff and managers of a Pakistani distributor (a store keeper, a buyer and the owner), in English and Roman Urdu. Each says which tool the model should pick, the arguments that must be right, and the screen (widget) the user should see. `tool` may list more than one tool where both are reasonable. `args` values: a plain value must match (strings ignore case), \"re:<pattern>\" must match the pattern (ignoring case), \"*\" must be present, \"len:<n>\" must be a list of n items. `live: true` prompts are also run in part 2 against the deployed server, with read-only tools only. The demo company's data is in test/fixtures.ts (DEMO).",
+  "today": "Friday, 11 December 2026 (Pakistan time)",
+  "prompts": [
+    { "id": "e01", "prompt": "Show me our stock.", "tool": "show_stock", "args": {}, "widget": "stock-table", "live": true },
+    { "id": "e02", "prompt": "Kya kya khatam ho raha hai? Low stock wali cheezein dikhao", "tool": "show_stock", "args": { "status": "low" }, "widget": "stock-table", "live": true },
+    { "id": "e03", "prompt": "Which products are completely out of stock right now?", "tool": "show_stock", "args": { "status": "out" }, "widget": "stock-table" },
+    { "id": "e04", "prompt": "How much basmati rice do we have?", "tool": "show_stock", "args": { "search": "re:rice|basmati" }, "widget": "stock-table" },
+    { "id": "e05", "prompt": "Let's reorder what's running low.", "tool": "open_reorder_form", "args": {}, "widget": "reorder-form" },
+    { "id": "e06", "prompt": "Mujhe purchase order banana hai, form khol do", "tool": "open_reorder_form", "args": {}, "widget": "reorder-form" },
+    { "id": "e07", "prompt": "Order 40 tins of OIL-5L from Lahore Oil Mills.", "tool": "create_purchase_order", "args": { "supplier": "re:lahore oil", "lines": "len:1" }, "widget": "po-card" },
+    { "id": "e08", "prompt": "What's the status of PO-0002?", "tool": "get_purchase_order", "args": { "po_no": "re:^po-0002$" }, "widget": "po-card", "live": true },
+    { "id": "e09", "prompt": "Which purchase orders are waiting for approval?", "tool": "list_purchase_orders", "args": { "status": "submitted" }, "widget": null },
+    { "id": "e10", "prompt": "Approve PO-0002 please.", "tool": "approve_purchase_order", "args": { "po_no": "re:^po-0002$" }, "widget": "po-card" },
+    { "id": "e11", "prompt": "PO-0003 ka maal aa gaya hai, receive kar lo", "tool": "receive_purchase_order", "args": { "po_no": "re:^po-0003$" }, "widget": "po-card" },
+    { "id": "e12", "prompt": "Cancel PO-0003, the supplier can't deliver.", "tool": "cancel_purchase_order", "args": { "po_no": "re:^po-0003$" }, "widget": "po-card" },
+    { "id": "e13", "prompt": "How is the inventory doing overall? Give me the dashboard.", "tool": "show_inventory_dashboard", "args": {}, "widget": "dashboard", "live": true },
+    { "id": "e14", "prompt": "Show me the last week's stock movement on the dashboard.", "tool": "show_inventory_dashboard", "args": { "days": 7 }, "widget": "dashboard" },
+    { "id": "e15", "prompt": "We just sold 5 bags of RICE-5KG.", "tool": "record_stock_movement", "args": { "sku": "re:^rice-5kg$", "kind": "sale", "quantity": 5 }, "widget": null },
+    { "id": "e16", "prompt": "2 cartons of BISCUIT-CTN got damaged by water, take them out of stock.", "tool": "record_stock_movement", "args": { "sku": "re:^biscuit-ctn$", "kind": "adjustment", "quantity": -2 }, "widget": null },
+    { "id": "e17", "prompt": "I counted the shelf: there are 10 boxes of CHIPS-BOX.", "tool": "record_stock_count", "args": { "sku": "re:^chips-box$", "counted": 10 }, "widget": null },
+    { "id": "e18", "prompt": "What happened to OIL-1L's stock recently?", "tool": "list_stock_movements", "args": { "sku": "re:^oil-1l$" }, "widget": null },
+    { "id": "e19", "prompt": "Who are our suppliers and what are their payment terms?", "tool": "list_suppliers", "args": {}, "widget": null, "live": true },
+    { "id": "e20", "prompt": "Add a new product: Green Tea 250g, SKU TEA-250G, costs 450 rupees, from Punjab Snacks Co.", "tool": "add_product", "args": { "sku": "re:^tea-250g$", "unit_cost": 450, "supplier": "re:punjab snacks" }, "widget": null },
+    { "id": "e21", "prompt": "Add Sindh Sugar Mills as a supplier, they deliver in 4 days.", "tool": "add_supplier", "args": { "name": "re:sindh sugar", "lead_time_days": 4 }, "widget": null },
+    { "id": "e22", "prompt": "Raise RICE-25KG's reorder point to 15.", "tool": "update_product", "args": { "sku": "re:^rice-25kg$", "reorder_point": 15 }, "widget": null },
+    { "id": "e23", "prompt": "Orders above one lakh should need my approval, not 50,000.", "tool": "update_company_settings", "args": { "po_approval_threshold": 100000 }, "widget": null },
+    { "id": "e24", "prompt": "Which plan are we on and how much have we used this month?", "tool": "get_my_plan", "args": {}, "widget": "my-plan" },
+    { "id": "e25", "prompt": "Invite ayesha@example.com to the company as staff.", "tool": "invite_member", "args": { "email": "ayesha@example.com", "role": "member" }, "widget": null }
+  ]
+}

@@ -1,0 +1,15 @@
+# Copy to .dev.vars for `npm run dev` and `npm test`. .dev.vars is git-ignored.
+# These values are for DEVELOPMENT only (this computer). Staging and production each have their own,
+# generated separately and set with `wrangler secret put NAME --env staging` or `--env production` (ENVIRONMENTS.md).
+# Never copy a secret from one environment to another.
+BETTER_AUTH_URL=http://localhost:8787
+# Generate your own: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=replace-with-a-random-32-byte-value
+# The HMAC key that seals confirmations (at least 32 bytes). Generate it the same way, as a DIFFERENT value.
+CONFIRMATION_KEY=replace-with-another-random-32-byte-value
+# The Claude API key for npm run evals (console.anthropic.com, Settings, API keys). Each run costs a little.
+ANTHROPIC_API_KEY=replace-with-your-anthropic-api-key
+
+# Optional locally: Stripe TEST mode. Without them, upgrade links answer "Payments are not set up".
+# STRIPE_SECRET_KEY=sk_test_...
+# STRIPE_WEBHOOK_SECRET=whsec_...

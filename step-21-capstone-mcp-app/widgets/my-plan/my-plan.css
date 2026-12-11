@@ -1,0 +1,8 @@
+.plan-name { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; font-size: 1.1em; }
+.badge { font-size: 0.75em; padding: 2px 8px; border-radius: 999px; background: var(--color-background-danger, #fde8e8); color: var(--color-text-danger, #b42318); }
+.meter { height: 10px; border-radius: 999px; background: var(--color-background-secondary, #e9ecef); overflow: hidden; }
+.meter .fill { height: 100%; background: var(--color-text-info, #1f6feb); }
+.meter .fill.high { background: var(--color-text-danger, #b42318); }
+.upgrades { display: grid; gap: 8px; margin-top: 12px; }
+.upgrades button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-border-primary, #d9dde3); background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.upgrades button:disabled { opacity: 0.6; cursor: default; }

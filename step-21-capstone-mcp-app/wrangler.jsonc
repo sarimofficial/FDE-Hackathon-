@@ -1,0 +1,158 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Stockroom Inventory (step 21), three environments in one file (ENVIRONMENTS.md):
+  //   - development (this top level): only ever runs on your computer, with `npm run dev` and `npm test`.
+  //     Its KV and D1 are Wrangler's local simulations, and Hyperdrive points at a development Neon branch
+  //     through .env.dev. Its IDs are not real, so a deploy without --env fails instead of reaching production.
+  //   - staging (env.staging): learn-mcp-step-21-staging, test companies only. Every release goes here first.
+  //   - production (env.production): learn-mcp-step-21, the server customers connect to.
+  // Step 21 runs on its own Cloudflare account, so none of its resources is shared with steps 1 to 20.
+  // Bindings and vars are not inherited by an environment (Wrangler's "non-inheritable keys"), so each
+  // environment lists all of them. test/environments.test.ts checks that staging and production share
+  // none of them.
+  "name": "learn-mcp-step-21-dev",
+  // The Cloudflare account for step 21 (not the account of steps 16 to 20). An account ID is not a secret. Pinning
+  // it means a deploy can only ever land here, whichever accounts the logged-in Wrangler can reach.
+  "account_id": "0c0c98de3c2950bfa8254a37fd6371f1",
+  "main": "src/index.ts",
+  // The newest date the pinned Workers runtime accepts (step created 2026-12-11 UTC, but workerd 1.20261129.1
+  // stops at 2026-12-06). No nodejs_compat flag: Node.js compatibility is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-06",
+  // Workers Logs keeps every console line (the tool_call JSON lines are searchable by field), and traces record
+  // each request with Cloudflare's own spans plus ours from src/observability.ts (tool, neon.transaction).
+  // Every request is sampled (rate 1): this server gets little traffic. Inherited by staging and production.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  // The widgets are imported as text and ship inside the Worker.
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.html"],
+      "fallthrough": true
+    }
+  ],
+  // Durable Object classes: each person's rate limits and spent confirmations (UserState), and each company's
+  // monthly usage (CompanyUsage, the billing extra). Inherited.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState", "CompanyUsage"] }],
+  //
+  // ---------- development (local only) ----------
+  //
+  "vars": {
+    "BETTER_AUTH_URL": "http://localhost:8787",
+    "ENVIRONMENT": "development",
+    // Stripe's test-mode price IDs (not secrets; scripts/stripe-setup.mjs prints them) and whether answers may
+    // show upgrade links ("off" for a deployment listed in ChatGPT's directory, DISTRIBUTION.md).
+    "STRIPE_PRICE_PRO": "price_not_set",
+    "STRIPE_PRICE_TEAM": "price_not_set",
+    "UPGRADE_LINKS": "on",
+    // The demo setting at its normal value (200 = no change).
+    "FREE_MONTHLY_UNITS": "200"
+  },
+  // Which version of the Worker is running (its ID and upload time), for the tool_call log line.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "kv_namespaces": [{ "binding": "CACHE", "id": "local-development-cache" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-21-dev-auth",
+      "database_id": "local-development-only",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "local-development-inventory" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "USER_STATE", "class_name": "UserState" },
+      { "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+    ]
+  },
+  // Secrets: .dev.vars locally, `wrangler secret put <NAME> --env <environment>` for each deployed one.
+  // Each environment has its own values, so a staging secret never opens production.
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET", "CONFIRMATION_KEY"]
+  },
+  "env": {
+    //
+    // ---------- staging ----------
+    //
+    "staging": {
+      "name": "learn-mcp-step-21-staging",
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-21-staging.tik314012.workers.dev",
+        "ENVIRONMENT": "staging",
+        "STRIPE_PRICE_PRO": "price_not_set",
+        "STRIPE_PRICE_TEAM": "price_not_set",
+        "UPGRADE_LINKS": "on",
+        // The demo setting at its normal value (200 = no change).
+        "FREE_MONTHLY_UNITS": "200"
+      },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "kv_namespaces": [{ "binding": "CACHE", "id": "0d4b4fa079a1461e9ded876b95713573" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "learn-mcp-step-21-staging-auth",
+          "database_id": "92113eda-3a0f-48bf-a784-93c37cd3e695",
+          "migrations_dir": "migrations"
+        }
+      ],
+      // The Neon staging branch, through scripts/hyperdrive.mjs --env staging (query caching off).
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "8dca13a7ae954d65854c2add0403a054" }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "USER_STATE", "class_name": "UserState" },
+          { "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+        ]
+      },
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET", "CONFIRMATION_KEY"]
+      }
+    },
+    //
+    // ---------- production ----------
+    //
+    "production": {
+      "name": "learn-mcp-step-21",
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-21.tik314012.workers.dev",
+        "ENVIRONMENT": "production",
+        "STRIPE_PRICE_PRO": "price_1UlXKOLatEDiBtiWyYtvZAcU",
+        "STRIPE_PRICE_TEAM": "price_1UlXKPLatEDiBtiWaflvS8Qd",
+        "UPGRADE_LINKS": "on",
+        // The demo setting at its normal value (200 = no change).
+        "FREE_MONTHLY_UNITS": "200"
+      },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "kv_namespaces": [{ "binding": "CACHE", "id": "d6af9e4916a64dfd94345ac2b2a3875b" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "learn-mcp-step-21-auth",
+          "database_id": "210d3d01-a51e-46eb-a895-4dd83ff98bf9",
+          "migrations_dir": "migrations"
+        }
+      ],
+      // The Neon production branch, through scripts/hyperdrive.mjs --env production (query caching off).
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "cff7691654964918b3e0cc652793c69d" }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "USER_STATE", "class_name": "UserState" },
+          { "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+        ]
+      },
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET", "CONFIRMATION_KEY"]
+      }
+    }
+  }
+}

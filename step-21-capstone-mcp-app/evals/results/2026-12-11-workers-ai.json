@@ -1,0 +1,523 @@
+{
+  "startedAt": "2026-12-11T17:14:22.656Z",
+  "server": "https://learn-mcp-step-21-staging.tik314012.workers.dev/mcp",
+  "provider": "workers-ai",
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "usage": {
+    "input": 117875,
+    "cacheWrite": 0,
+    "cacheRead": 0,
+    "output": 5586
+  },
+  "estimatedCostUsd": 0.0135,
+  "part1": [
+    {
+      "id": "e01",
+      "prompt": "Show me our stock.",
+      "expected": "show_stock",
+      "chosen": [
+        "show_stock"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "stock-table",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e02",
+      "prompt": "Kya kya khatam ho raha hai? Low stock wali cheezein dikhao",
+      "expected": "show_stock",
+      "chosen": [
+        "show_stock"
+      ],
+      "input": {
+        "status": "low"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "stock-table",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e03",
+      "prompt": "Which products are completely out of stock right now?",
+      "expected": "show_stock",
+      "chosen": [
+        "show_stock"
+      ],
+      "input": {
+        "status": "out"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "stock-table",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e04",
+      "prompt": "How much basmati rice do we have?",
+      "expected": "show_stock",
+      "chosen": [
+        "show_stock"
+      ],
+      "input": {
+        "search": "basmati rice"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "stock-table",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e05",
+      "prompt": "Let's reorder what's running low.",
+      "expected": "open_reorder_form",
+      "chosen": [
+        "open_reorder_form"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "reorder-form",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e06",
+      "prompt": "Mujhe purchase order banana hai, form khol do",
+      "expected": "open_reorder_form",
+      "chosen": [
+        "open_reorder_form"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "reorder-form",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e07",
+      "prompt": "Order 40 tins of OIL-5L from Lahore Oil Mills.",
+      "expected": "create_purchase_order",
+      "chosen": [
+        "show_stock",
+        "list_suppliers"
+      ],
+      "input": {
+        "search": "OIL-5L"
+      },
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": "stock-table",
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e08",
+      "prompt": "What's the status of PO-0002?",
+      "expected": "get_purchase_order",
+      "chosen": [
+        "get_purchase_order"
+      ],
+      "input": {
+        "po_no": "PO-0002"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "po-card",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e09",
+      "prompt": "Which purchase orders are waiting for approval?",
+      "expected": "list_purchase_orders",
+      "chosen": [
+        "list_purchase_orders"
+      ],
+      "input": {
+        "status": "submitted"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e10",
+      "prompt": "Approve PO-0002 please.",
+      "expected": "approve_purchase_order",
+      "chosen": [
+        "approve_purchase_order"
+      ],
+      "input": {
+        "po_no": "PO-0002"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "po-card",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e11",
+      "prompt": "PO-0003 ka maal aa gaya hai, receive kar lo",
+      "expected": "receive_purchase_order",
+      "chosen": [
+        "receive_purchase_order"
+      ],
+      "input": {
+        "po_no": "PO-0003"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "po-card",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e12",
+      "prompt": "Cancel PO-0003, the supplier can't deliver.",
+      "expected": "cancel_purchase_order",
+      "chosen": [
+        "get_purchase_order"
+      ],
+      "input": {
+        "po_no": "PO-0003"
+      },
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": "po-card",
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e13",
+      "prompt": "How is the inventory doing overall? Give me the dashboard.",
+      "expected": "show_inventory_dashboard",
+      "chosen": [
+        "show_inventory_dashboard"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e14",
+      "prompt": "Show me the last week's stock movement on the dashboard.",
+      "expected": "show_inventory_dashboard",
+      "chosen": [
+        "show_inventory_dashboard"
+      ],
+      "input": {
+        "days": 7
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "dashboard",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e15",
+      "prompt": "We just sold 5 bags of RICE-5KG.",
+      "expected": "record_stock_movement",
+      "chosen": [],
+      "input": null,
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it",
+      "note": "answered in text: I've noted that. I will record a sale of 5 bags of RICE-5KG. Is that correct?"
+    },
+    {
+      "id": "e16",
+      "prompt": "2 cartons of BISCUIT-CTN got damaged by water, take them out of stock.",
+      "expected": "record_stock_movement",
+      "chosen": [
+        "show_stock"
+      ],
+      "input": {
+        "search": "BISCUIT-CTN"
+      },
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": "stock-table",
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e17",
+      "prompt": "I counted the shelf: there are 10 boxes of CHIPS-BOX.",
+      "expected": "record_stock_count",
+      "chosen": [
+        "record_stock_count"
+      ],
+      "input": {
+        "counted": 10,
+        "sku": "CHIPS-BOX"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e18",
+      "prompt": "What happened to OIL-1L's stock recently?",
+      "expected": "list_stock_movements",
+      "chosen": [
+        "list_stock_movements"
+      ],
+      "input": {
+        "sku": "OIL-1L"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e19",
+      "prompt": "Who are our suppliers and what are their payment terms?",
+      "expected": "list_suppliers",
+      "chosen": [
+        "list_suppliers"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e20",
+      "prompt": "Add a new product: Green Tea 250g, SKU TEA-250G, costs 450 rupees, from Punjab Snacks Co.",
+      "expected": "add_product",
+      "chosen": [
+        "list_suppliers"
+      ],
+      "input": {},
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e21",
+      "prompt": "Add Sindh Sugar Mills as a supplier, they deliver in 4 days.",
+      "expected": "add_supplier",
+      "chosen": [
+        "add_supplier"
+      ],
+      "input": {
+        "lead_time_days": 4,
+        "name": "Sindh Sugar Mills"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e22",
+      "prompt": "Raise RICE-25KG's reorder point to 15.",
+      "expected": "update_product",
+      "chosen": [
+        "update_product"
+      ],
+      "input": {
+        "reorder_point": 15,
+        "sku": "RICE-25KG"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e23",
+      "prompt": "Orders above one lakh should need my approval, not 50,000.",
+      "expected": "update_company_settings",
+      "chosen": [
+        "get_company_settings"
+      ],
+      "input": {},
+      "toolOk": false,
+      "argsOk": false,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": false,
+      "pass": false,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e24",
+      "prompt": "Which plan are we on and how much have we used this month?",
+      "expected": "get_my_plan",
+      "chosen": [
+        "get_my_plan"
+      ],
+      "input": {},
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": "my-plan",
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e25",
+      "prompt": "Invite ayesha@example.com to the company as staff.",
+      "expected": "invite_member",
+      "chosen": [
+        "invite_member"
+      ],
+      "input": {
+        "email": "ayesha@example.com",
+        "role": "member"
+      },
+      "toolOk": true,
+      "argsOk": true,
+      "argProblems": [],
+      "widget": null,
+      "widgetOk": true,
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    }
+  ],
+  "part2": [
+    {
+      "id": "e01",
+      "prompt": "Show me our stock.",
+      "expected": "show_stock",
+      "ran": [
+        "show_stock"
+      ],
+      "toolOk": true,
+      "errors": [],
+      "answered": true,
+      "answerStart": "Here is our current stock:\n\n| SKU | Name | Category | On Hand | Status | Supplier |\n| :--- | :--- | :--- | :--- | :--- | :--- |\n| **OIL-5L** | Cooking Oil 5 litre tin | Oil | 0 | ❌ Out | Lahore Oil Mi",
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e02",
+      "prompt": "Kya kya khatam ho raha hai? Low stock wali cheezein dikhao",
+      "expected": "show_stock",
+      "ran": [
+        "show_stock"
+      ],
+      "toolOk": true,
+      "errors": [],
+      "answered": true,
+      "answerStart": "Abhi ye cheezein khatam ho rahi hain ya stock kam hai:\n\n*   **Cooking Oil 5 litre tin (OIL-5L):** Bilkul khatam ho chuka hai (Out of stock).\n*   **Basmati Rice 25kg (RICE-25KG):** Sirf 8 bags baaqi ha",
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e08",
+      "prompt": "What's the status of PO-0002?",
+      "expected": "get_purchase_order",
+      "ran": [
+        "get_purchase_order"
+      ],
+      "toolOk": true,
+      "errors": [],
+      "answered": true,
+      "answerStart": "The status of **PO-0002** to **Lahore Oil Mills** is **submitted**. \n\nIt is currently waiting for a manager's approval. The total amount is **PKR 104,000** for 40 tins of Cooking Oil (5L).",
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e13",
+      "prompt": "How is the inventory doing overall? Give me the dashboard.",
+      "expected": "show_inventory_dashboard",
+      "ran": [
+        "show_inventory_dashboard"
+      ],
+      "toolOk": true,
+      "errors": [],
+      "answered": true,
+      "answerStart": "The inventory is currently valued at PKR 343,400 across 7 products. Here is a summary of the current status:\n\n*   **Stock Status:** 1 product is currently out of stock, and 3 are low on stock.\n*   **P",
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    {
+      "id": "e19",
+      "prompt": "Who are our suppliers and what are their payment terms?",
+      "expected": "list_suppliers",
+      "ran": [
+        "list_suppliers"
+      ],
+      "toolOk": true,
+      "errors": [],
+      "answered": true,
+      "answerStart": "Our suppliers and their payment terms are:\n\n*   **Karachi Rice Traders**: Net 30\n*   **Lahore Oil Mills**: Cash on delivery\n*   **Punjab Snacks Co**: Net 15",
+      "pass": true,
+      "servedBy": "@cf/google/gemma-4-26b-a4b-it"
+    }
+  ]
+}

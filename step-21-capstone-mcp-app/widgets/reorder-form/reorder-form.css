@@ -1,0 +1,17 @@
+.draft { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin: 0 0 10px; display: grid; gap: 8px; }
+.draft.placed { border-color: var(--success); }
+.draft-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.draft-head label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+.draft-head select { color: var(--text); font-size: 14px; min-width: 200px; }
+.draft-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.draft-foot select { max-width: 100%; }
+.total { margin: 0; }
+.lines td { vertical-align: top; white-space: normal; }
+.lines .qty { width: 84px; text-align: right; }
+.lines tr.left-out td { opacity: 0.55; }
+.issues { margin: 0; padding-left: 18px; }
+.confirm { border: 1px solid var(--accent); border-radius: var(--radius); padding: 10px; }
+.confirm p { margin: 0 0 8px; }
+.placed-line { margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+button.link { background: transparent; border: none; color: var(--muted); text-decoration: underline; padding: 4px; margin-left: auto; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

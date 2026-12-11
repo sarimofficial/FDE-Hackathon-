@@ -1,0 +1,8 @@
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.views { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 3px 10px; border-radius: 999px; font-size: 13px; }
+.chip.active { border-color: var(--accent); color: var(--accent); }
+.toolbar input { min-width: 200px; flex: 1 1 200px; max-width: 280px; }
+.row-out td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.row-low td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+.reorder { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }

@@ -1,0 +1,16 @@
+{
+  "_about": "The eval pass counts last accepted for a release, per provider, and how many prompts may fail beyond them. `npm run evals:staging` (and CI before a production deploy) blocks the release below that. Empty until the first reviewed run against the deployed server: fill a provider's part1 (25 prompts) and part2 (the 5 live prompts) from evals/RESULTS.md then, as { \"passed\": n, \"of\": 25, \"allowedDrop\": 2 }. Raise a baseline only after a reviewed run; never lower it to let a release through. Until a provider is here, the gate refuses to decide.",
+  "workers-ai": {
+    "_run": "2026-12-11, staging, @cf/google/gemma-4-26b-a4b-it (evals/results/2026-12-11-workers-ai.json). Reviewed: the 6 misses are a lookup before the write (e07, e16, e20), a read instead of a change (e12, e23) or no tool (e15); none wrote anything wrong.",
+    "part1": {
+      "passed": 19,
+      "of": 25,
+      "allowedDrop": 2
+    },
+    "part2": {
+      "passed": 5,
+      "of": 5,
+      "allowedDrop": 0
+    }
+  }
+}
