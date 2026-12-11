@@ -1,0 +1,33 @@
+/* Step 19: the widget library's look (widgets/shared/components.tsx). Only widget.css's variables, which follow the
+   host's theme, so every part is right in light and dark. */
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+.chart .bar { fill: var(--accent); }
+.chart .bar:hover { opacity: 0.8; }
+.chart .bar.estimate { fill: transparent; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+
+.bar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bar-list li { display: grid; grid-template-columns: minmax(70px, 32%) 1fr auto; gap: 8px; align-items: center; }
+.bar-list .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-list .track { background: var(--bg-alt); border-radius: var(--radius); height: 14px; overflow: hidden; }
+.bar-list .fill { display: block; height: 100%; background: var(--accent); border-radius: var(--radius); }
+.bar-list .amount { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+.kpi { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; background: var(--bg-alt); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.kpi-label { color: var(--muted); font-size: 12px; }
+.kpi-value { font-size: 18px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpi-change { font-size: 12px; font-variant-numeric: tabular-nums; }
+.kpi-change.up { color: var(--success); }
+.kpi-change.down { color: var(--danger); }
+.kpi-change.flat { color: var(--muted); }
+
+/* Tables scroll inside their own box, so a narrow chat column never makes the whole widget scroll sideways. */
+.table-wrap { overflow-x: auto; max-width: 100%; }
+.data-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.data-table th, .data-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.data-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
+.data-table .num { text-align: right; }
+
+details { margin-top: 10px; }
+summary { cursor: pointer; color: var(--muted); }

@@ -1,0 +1,26 @@
+{
+  "about": "Step 19 dashboard evals: 20 realistic prompts from Stockroom users, in English and Roman Urdu. 14 should build a dashboard with show_dashboard; 6 are near misses that a single fixed tool answers better (one chart, a list of orders, the order form, one number, a report job). `panels: \"kinds:a,b\"` means the panels must include each listed kind (more are allowed); \"trend+forecast\" is a trend with forecast_months of 1 or more and \"ranking:customer\" a ranking by customer. Other `args` follow evals/prompts.json. Run with `npm run evals:dashboard` (Workers AI) or `npm run evals -- --suite dashboard --part 1` (Claude API).",
+  "today": "Friday, 11 December 2026 (Pakistan time)",
+  "prompts": [
+    { "id": "d01", "prompt": "Show me last quarter's sales forecast.", "tool": "show_dashboard", "args": { "from": "re:^2026-07-01$", "to": "re:^2026-09-30$", "panels": "kinds:trend+forecast" }, "widget": "dashboard" },
+    { "id": "d02", "prompt": "How did we do last quarter?", "tool": "show_dashboard", "args": { "from": "re:^2026-07-01$", "to": "re:^2026-09-30$", "panels": "kinds:kpis" }, "widget": "dashboard" },
+    { "id": "d03", "prompt": "Give me a dashboard for November: the headline numbers, the top products and the top customers.", "tool": "show_dashboard", "args": { "from": "2026-11-01", "to": "2026-11-30", "panels": "kinds:kpis,ranking:product,ranking:customer" }, "widget": "dashboard" },
+    { "id": "d04", "prompt": "What needs my attention today?", "tool": "show_dashboard", "args": { "panels": "kinds:draft" }, "widget": "dashboard" },
+    { "id": "d05", "prompt": "Pichle 3 mahine ka overview dikhao, aur agle 2 mahine ka andaza bhi.", "tool": "show_dashboard", "args": { "panels": "kinds:trend+forecast" }, "widget": "dashboard" },
+    { "id": "d06", "prompt": "Which customers have gone quiet? Show them next to our best customers this year.", "tool": "show_dashboard", "args": { "panels": "kinds:quiet_customers,ranking:customer" }, "widget": "dashboard" },
+    { "id": "d07", "prompt": "Compare our cities and product categories by revenue for 2026 so far.", "tool": "show_dashboard", "args": { "from": "2026-01-01", "panels": "kinds:ranking:city,ranking:category" }, "widget": "dashboard" },
+    { "id": "d08", "prompt": "Board meeting tomorrow. I need one screen with revenue, orders, average order and the monthly trend for this year.", "tool": "show_dashboard", "args": { "from": "2026-01-01", "panels": "kinds:kpis,trend" }, "widget": "dashboard" },
+    { "id": "d09", "prompt": "Mera draft order, meri aakhri import aur meri sales report kahan tak pohanchi? Sab ek jagah dikhao.", "tool": "show_dashboard", "args": { "panels": "kinds:draft,imports,reports" }, "widget": "dashboard" },
+    { "id": "d10", "prompt": "Is revenue going up or down compared with the 90 days before? Show me the numbers and the latest orders.", "tool": "show_dashboard", "args": { "panels": "kinds:kpis,orders" }, "widget": "dashboard" },
+    { "id": "d11", "prompt": "Do a monthly sales review for November.", "tool": ["show_dashboard", "get_sales_summary"], "args": { "from": "2026-11-01", "to": "2026-11-30" }, "widget": "any" },
+    { "id": "d12", "prompt": "Where should my sales team focus next month? Show me what the data says.", "tool": "show_dashboard", "args": { "panels": "kinds:quiet_customers" }, "widget": "dashboard" },
+    { "id": "d13", "prompt": "Q2 2026 ka poora dashboard banao: numbers, trend, top 5 products.", "tool": "show_dashboard", "args": { "from": "2026-04-01", "to": "2026-06-30", "panels": "kinds:kpis,trend,ranking:product" }, "widget": "dashboard" },
+    { "id": "d14", "prompt": "How are the top 10 customers and top 10 products doing in the last six months?", "tool": "show_dashboard", "args": { "panels": "kinds:ranking:customer,ranking:product" }, "widget": "dashboard" },
+    { "id": "d15", "prompt": "Show me a chart of revenue by month.", "tool": ["get_sales_summary", "show_dashboard"], "args": {}, "widget": "any" },
+    { "id": "d16", "prompt": "List all of Karachi Foods' orders from October.", "tool": "list_orders", "args": { "customer": "re:karachi", "from": "2026-10-01", "to": "2026-10-31" }, "widget": "orders-table" },
+    { "id": "d17", "prompt": "I want to enter a new order.", "tool": "open_order_form", "args": {}, "widget": "order-form" },
+    { "id": "d18", "prompt": "What was our average order value in November? Just the number.", "tool": ["answer_business_question", "show_dashboard"], "args": {}, "widget": "any" },
+    { "id": "d19", "prompt": "Start the 2026 year-end sales report.", "tool": ["start_sales_report", "generate_sales_report"], "args": { "year": 2026 }, "widget": "any" },
+    { "id": "d20", "prompt": "Top 5 products by revenue, nothing else.", "tool": ["get_sales_summary", "answer_business_question"], "args": {}, "widget": "any" }
+  ]
+}

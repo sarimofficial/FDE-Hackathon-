@@ -1,0 +1,103 @@
+# Step 20: the architecture check and the full test suite (the billing tests included: plans, usage limits, Stripe's
+# webhook, upgrade links), on every push or pull request that touches the step. No secrets needed: the tests sign
+# their own fake Stripe events with a test-only secret and never call Stripe.
+#
+# Step 20 has no staging environment (the Cloudflare account's free plan holds 10 Hyperdrive configs; see
+# step-20-billing-and-distribution/ENVIRONMENTS.md), so there is no staging gate here and production is deployed by
+# hand with `npm run deploy:production` after these checks pass. Step 18's workflow keeps the full
+# staging-then-production pipeline.
+name: Step 20 CI
+
+on:
+  push:
+    paths:
+      - "step-20-billing-and-distribution/**"
+      - ".github/workflows/step-20-ci.yml"
+  pull_request:
+    paths:
+      - "step-20-billing-and-distribution/**"
+      - ".github/workflows/step-20-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time: a second push to main waits instead of racing the first to staging or production.
+concurrency:
+  group: step-20-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: step-20-billing-and-distribution
+
+jobs:
+  architecture:
+    name: Architecture check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The rules in ARCHITECTURE.md hold
+        run: bash scripts/check-architecture.sh
+      # Proves the check can fail: a tool file that imports the database driver must break rule 1.
+      - name: A deliberate driver import must fail the check
+        run: |
+          sed -i '1i import { Client as RawClient } from "pg";' src/server.ts
+          if bash scripts/check-architecture.sh; then
+            echo "The check passed a tool file that imports the database driver, so it does not enforce rule 1."
+            exit 1
+          fi
+          git checkout -- src/server.ts
+
+  tests:
+    name: Tests in the Workers runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: step-20-billing-and-distribution/package-lock.json
+      - run: npm ci
+      - name: Roles and the Worker's addresses for the CI database
+        run: node scripts/ci-database.mjs
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build the widgets
+        run: npm run build:widgets
+      - name: Cross-tenant suite (test/tenancy)
+        run: |
+          set -o pipefail
+          npx vitest run test/tenancy 2>&1 | tee vitest-tenancy.log
+      - name: Every other test (environments included)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          npx vitest run --exclude "test/tenancy/**" 2>&1 | tee vitest-other.log
+      - name: The end of each failed test run, in the run summary
+        if: failure()
+        shell: bash
+        run: |
+          for log in vitest-tenancy.log vitest-other.log; do
+            [ -f "$log" ] || continue
+            { echo "### $log (last 120 lines)"; echo "\`\`\`"; tail -n 120 "$log" | sed "s/\x1b\[[0-9;]*m//g"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"
+            message=$({ grep -E "FAIL|Error|rror:|Unhandled|✗|×|Tests |Test Files" "$log" || true; } | sed "s/\x1b\[[0-9;]*m//g" | tail -n 60 | sed -e "s/%/%25/g" -e "s/\r//g" | awk "{printf \"%s%%0A\", \$0}")
+            echo "::error title=$log::$message"
+          done
+

@@ -1,0 +1,3 @@
+.totals { margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.totals strong { font-size: 18px; }
+/* The chart, bar list and numbers table styles are in widgets/shared/components.css (step 19). */

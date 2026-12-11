@@ -1,0 +1,11 @@
+{
+  "_about": "The eval pass counts last accepted for a release, per provider, and how many prompts may fail beyond them. `npm run evals:staging` (and CI before a production deploy) blocks the release below that. Raise a baseline only after a reviewed run; never lower it to let a release through.",
+  "workers-ai": {
+    "part1": { "passed": 26, "of": 30, "allowedDrop": 2 },
+    "part2": { "passed": 4, "of": 5, "allowedDrop": 1 }
+  },
+  "claude": {
+    "part1": { "passed": 26, "of": 30, "allowedDrop": 2 },
+    "part2": { "passed": 4, "of": 5, "allowedDrop": 1 }
+  }
+}
