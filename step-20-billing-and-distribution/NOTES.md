@@ -59,7 +59,7 @@ account's Hyperdrive limit (10 configs) was full, so I deleted step 18's two sta
 | `billing` (new, 16 tests: limits, concurrency, member refused, forged/expired/old links, webhook signature, duplicate and older events, cancellation stops queued work) | **16/16 passed** |
 | `widgets`, `imports`, `dashboard`, `environments` | **31/31, 37/37, 14/14, 9/9 passed** |
 | `reports` | 32 passed, none failed |
-| `security` | 60/61; the one failure (a signed-token check) was not re-run before I stopped |
+| `security` | 60/61 locally; the signed-token check is fixed and passes in CI (below) |
 | `user-state` | 10/12; the 2 failures are 30-second timeouts on 21 calls in a row. **Step 19's same file fails the same 2 tests on this computer**, so it is the network to Neon from here, not step 20 |
 | `cross-tenant`, `data-matrix`, `server` | too slow to finish against Neon from here (timeouts, the same as in steps 18 and 19); they run in CI (`step-20-ci.yml`) on every push |
 
@@ -68,6 +68,17 @@ has real IDs and that staging carries only the "not provisioned" marker. The cro
 `get_my_plan` and `upgrade_plan` with the other company's IDs, and the data matrix's query check covers the billing
 reads (`PLAN_SQL`, `LAST_EVENT_SQL`, `CHECKOUT_PLAN_SQL`). Those additions were not run to the end locally, for the
 reason above.
+
+**CI, 11 Dec 2026 (commit `e2b2f36`): every test passes**, the architecture check and the tests in the Workers runtime
+(the cross-tenant suite, then every other file, `data-matrix` and `server` included). CI had failed on every push
+before, on test expectations that step 20 had outgrown:
+- `server`: the tool list did not include `get_my_plan` and `upgrade_plan`.
+- `data-matrix`: the three billing tables were missing from its table list, and it allowed only one policy per
+  table. It now covers them, and checks that the two Stripe lookup policies only read.
+- `security`: the signed-token check called a tool, and every tool call now checks the plan in Neon, which the
+  Worker cannot reach in tests. It now proves the token with `tools/list`.
+- `reports`: the two Workflows-engine tests mocked `save-report`, but the engine ignores a falsy mocked result
+  and ran the real step. `save-report` now returns `true` to go on (as in step 19) and a reason to stop.
 
 **Live, in production (11 Dec 2026, Stripe test mode):**
 

@@ -56,6 +56,10 @@ The first run had 3 failures, and neither was a server bug:
 **Cross-tenant suite** (`test/tenancy/cross-tenant.test.ts`): two new `show_dashboard` probes cover all eight panel
 kinds, so the dashboard is in the sweep that checks no company sees another's rows. Against Neon from here the suite
 is too slow to finish (as in step 18), so I stopped the local run; it runs in CI (`step-19-ci.yml`) on every push.
+**CI, 11 Dec 2026 (commit `0ebd3ab`):** both jobs pass, the architecture check and the tests in the Workers runtime
+(the cross-tenant suite, then every other file). Before that, CI had failed on every push because the `environments`
+test wanted real staging IDs; it now accepts the documented `staging-not-provisioned-in-step-19` marker for staging
+only, and production still needs real IDs.
 The dashboard also takes no company or user ID as input: the schema refuses `org_id` in a panel
 (`test/dashboard.test.ts`), and the architecture check's rule on tool inputs passes.
 
