@@ -97,4 +97,7 @@ jobs:
           for log in vitest-tenancy.log vitest-other.log; do
             [ -f "$log" ] || continue
             { echo "### $log (last 120 lines)"; echo "\`\`\`"; tail -n 120 "$log" | sed "s/\x1b\[[0-9;]*m//g"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"
+            # The same, as one error annotation: the checks API serves annotations without signing in.
+            message=$({ grep -E "FAIL|Error|rror:|Unhandled|✗|×|Tests |Test Files" "$log" || true; } | sed "s/\x1b\[[0-9;]*m//g" | tail -n 60 | sed -e "s/%/%25/g" -e "s/\r//g" | awk "{printf \"%s%%0A\", \$0}")
+            echo "::error title=$log::$message"
           done
