@@ -183,6 +183,8 @@ async function firstCall(client: ReturnType<typeof as>, tool: string, args: Reco
 
 async function auditRows(orgId: string): Promise<Record<string, string | null>[]> {
   const owner = new Client({ connectionString: OWNER_URL });
+  // Once closed, the Workers runtime reports "socket has been closed" as an error event; without a listener it is an unhandled rejection.
+  owner.on("error", () => undefined);
   await owner.connect();
   try {
     const { rows } = await owner.query("SELECT actor_kind, actor, client_id, tool, outcome, request_id FROM public.audit_log WHERE org_id = $1 ORDER BY id", [orgId]);
@@ -615,6 +617,8 @@ describe("risk 2 and 5: the two-call fallback (clients without elicitation, such
     ).rejects.toBeInstanceOf(ReplaceNotConfirmedError);
     // The old rules are all still there (the transaction rolled back).
     const owner = new Client({ connectionString: OWNER_URL });
+    // Once closed, the Workers runtime reports "socket has been closed" as an error event; without a listener it is an unhandled rejection.
+    owner.on("error", () => undefined);
     await owner.connect();
     try {
       const { rows } = await owner.query("SELECT content FROM public.policy_passages WHERE org_id = $1 AND document_id = 'credit'", [company]);
@@ -725,6 +729,8 @@ describe("risk 1: outsider text is marked as data and cannot cause a write", () 
   async function plantCompanyWithInjectedNames(): Promise<string> {
     const orgId = await addCompany("Injected Co");
     const owner = new Client({ connectionString: OWNER_URL });
+    // Once closed, the Workers runtime reports "socket has been closed" as an error event; without a listener it is an unhandled rejection.
+    owner.on("error", () => undefined);
     await owner.connect();
     try {
       await owner.query("BEGIN");
@@ -833,6 +839,8 @@ describe("risk 9: the audit log", () => {
     const admin = await person(company, "admin");
     await as(admin).call("list_my_companies");
     const app = new Client({ connectionString: DATABASE_URL });
+    // Once closed, the Workers runtime reports "socket has been closed" as an error event; without a listener it is an unhandled rejection.
+    app.on("error", () => undefined);
     await app.connect();
     try {
       await app.query("BEGIN");
@@ -919,6 +927,8 @@ describe("risk 1: hidden characters never reach the model, even inside rows sent
   it("removes them from the text and the structuredContent of every result", async () => {
     const orgId = await addCompany("Hidden Co");
     const owner = new Client({ connectionString: OWNER_URL });
+    // Once closed, the Workers runtime reports "socket has been closed" as an error event; without a listener it is an unhandled rejection.
+    owner.on("error", () => undefined);
     await owner.connect();
     try {
       await owner.query("BEGIN");

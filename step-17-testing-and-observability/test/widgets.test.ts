@@ -147,6 +147,8 @@ const FORM_COMPANY = "test-form-company";
 
 beforeAll(async () => {
   const owner = new Client({ connectionString: OWNER_URL });
+  // Once closed, the Workers runtime reports "socket has been closed" as an error event; without a listener it is an unhandled rejection.
+  owner.on("error", () => undefined);
   // As in the other test files: the socket's close after end() is not a failure.
   owner.on("error", () => undefined);
   await owner.connect();
