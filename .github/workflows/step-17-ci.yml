@@ -77,9 +77,24 @@ jobs:
         run: npm run typecheck
       - name: Build the widgets
         run: npm run build:widgets
+      # Each test step keeps its output in a file (tee), so a failure can be shown in the run summary below.
       - name: Cross-tenant suite (test/tenancy)
-        run: npx vitest run test/tenancy
+        run: |
+          set -o pipefail
+          npx vitest run test/tenancy 2>&1 | tee vitest-tenancy.log
       - name: Every other test
         # Runs even when the cross-tenant suite failed, so one CI run shows every failure.
         if: ${{ !cancelled() }}
-        run: npx vitest run --exclude "test/tenancy/**"
+        run: |
+          set -o pipefail
+          npx vitest run --exclude "test/tenancy/**" 2>&1 | tee vitest-other.log
+      - name: The end of each failed test run, in the run summary
+        # GitHub shows job logs only to signed-in users; the run summary is public, so anyone checking the
+        # fork can see why a run failed. Test output only: this workflow has no secrets.
+        if: failure()
+        shell: bash
+        run: |
+          for log in vitest-tenancy.log vitest-other.log; do
+            [ -f "$log" ] || continue
+            { echo "### $log (last 120 lines)"; echo "\`\`\`"; tail -n 120 "$log" | sed "s/\x1b\[[0-9;]*m//g"; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"
+          done
