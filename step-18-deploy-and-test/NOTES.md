@@ -106,4 +106,6 @@ TODO: the link to my recording.
 
 ## Reflection
 
-TODO: three lines in my own words.
+1. Maine seekha ke MCP ke through orders create, manage aur retrieve kar sakte hain.
+2. Mushkil company access restrictions aur draft confirmation ko samajhna tha, jise tools use karke solve kiya.
+3. Aage main MCP security, authorization aur advanced automation ke baare mein mazeed seekhunga.
