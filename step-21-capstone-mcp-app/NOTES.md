@@ -115,9 +115,11 @@ widgets build, each about 450 KB (about 130 KB gzipped).
 | Tenancy and the data matrix: `data-matrix` 15, `router` 10, `context` 17, `admin-tools` 19, `cross-tenant` 16 | **77/77 passed** |
 | `billing`, `observability`, `environments` | **29/29 passed** (`environments` 9/9 again after the real IDs went in) |
 | `widgets` | **49/49 passed** |
-| `server`, `security`, `user-state` | TODO: results still being collected |
+| `server` 36, `security` 60, `user-state` 8 | **104/104 passed** |
 
-> TODO: full-suite total (all test files) once `server` and `security` finish: __ / __ passed.
+**Full suite, one run on 11 Dec 2026 (after the strict-lines fix): 259/259 passed in 12 files.** It ran in two parts
+(`vitest run test/tenancy`: 62/62, then the other 8 files: 197/197). The second part took about 28 minutes, because
+every test talks to Neon from this machine.
 
 **Live, on the deployed Workers:**
 
