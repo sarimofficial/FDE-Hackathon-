@@ -215,8 +215,7 @@ costs Stockroom far less than a cent, so the plans cover the running cost with a
 
 ## Required reading
 
-> TODO (you): one short paragraph after reading "Sell the work, not the software" and the three pages after it:
-> which service you would sell first, to whom, and at what price per result.
+I would first sell an app like Stockroom Inventory to small distributors, at $3,000 per app.
 
 ## Reflection
 
